@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Futebol de papel</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#58c777">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#58c777;--ac:#123d22}
+</style>
+</head>
+<body>
+<script src="base.js"></script>
+<script>
+const H=130, GL=33, GR=67, BR=2.6, MR=3.3;
+const men=()=>{const h=[[50+(Math.random()-.5)*14,11,1]];for(const y of [26,40,54])h.push([12+Math.random()*76,y+(Math.random()-.5)*4,1]);return [...h,...h.map(([x,y])=>[100-x,H-y,0])]};
+function sim(d,x,y){
+  let [a,b]=d.ball,k=.15,vx=x*k,vy=y*k;const path=[[a,b]];
+  for(let i=0;i<420;i++){
+    a+=vx;b+=vy;vx*=.975;vy*=.975;
+    if(a>GL+1&&a<GR-1&&b<-1)return {path:[...path,[a,-3]],goal:0};if(a>GL+1&&a<GR-1&&b>H+1)return {path:[...path,[a,H+3]],goal:1};
+    if(a<BR){a=BR;vx=Math.abs(vx)*.8}if(a>100-BR){a=100-BR;vx=-Math.abs(vx)*.8}
+    if(!(a>GL&&a<GR)){if(b<BR){b=BR;vy=Math.abs(vy)*.8}if(b>H-BR){b=H-BR;vy=-Math.abs(vy)*.8}}
+    for(const m of d.men){const p=a-m[0],q=b-m[1],l=Math.hypot(p,q)||.01;if(l<BR+MR){const n=[p/l,q/l],s=vx*n[0]+vy*n[1];a=m[0]+n[0]*(BR+MR);b=m[1]+n[1]*(BR+MR);if(s<0){vx=(vx-2*s*n[0])*.8;vy=(vy-2*s*n[1])*.8}}}
+    if(i%2)path.push([a,b]);if(Math.hypot(vx,vy)<.07)break;
+  }
+  a=Math.min(100-BR,Math.max(BR,a));b=Math.min(H-BR,Math.max(BR,b));path.push([a,b]);return {path,goal:null};
+}
+const flip=g=>g.mode==='net'&&g.me===1, P=(g,p)=>flip(g)?[100-p[0],H-p[1]]:[+p[0],+p[1]];
+Jogo({id:'futebol',title:'Futebol de papel',lead:'Um piparote e é golo!',how:'Arraste o dedo na direção do remate. Joga um de cada vez, com a mesma bola. Ganha quem marcar 3 golos.',
+  modes:['duo','net','bot'],
+  fresh:(o,s)=>({men:men(),ball:[50,H/2],g:[0,0],turn:s,mv:null}),
+  who:d=>d.turn, over:d=>d.g[0]>2?0:d.g[1]>2?1:null,
+  act(d,by,a){
+    if(by!==d.turn||!isFinite(a.x)||!isFinite(a.y))return;const l=Math.hypot(a.x,a.y);if(l<2)return;const k=Math.min(1,26/l),r=sim(d,a.x*k,a.y*k);
+    d.mv={n:(d.mv?.n||0)+1,by,path:r.path.map(p=>p.map(v=>Math.round(v*10)/10)),goal:r.goal};
+    if(r.goal===null){d.ball=r.path.at(-1);d.turn=1-by}else{d.g[r.goal]++;d.ball=[50,H/2];d.turn=1-r.goal;d.men=men()}
+  },
+  bot(d){let b=null,s=-1e9;for(let i=0;i<4;i++){const t=[GL+4+Math.random()*(GR-GL-8),H],x=t[0]-d.ball[0]+(i>1?(Math.random()-.5)*60:0),y=t[1]-d.ball[1]+3,l=Math.hypot(x,y),p=12+Math.random()*14,v=[x/l*p,y/l*p],r=sim(d,...v),e=r.goal===1?500:r.goal===0?-500:r.path.at(-1)[1];if(e>s){s=e;b=v}}
+    const e=()=>(Math.random()-.5)*4;return {t:'f',x:b[0]+e(),y:b[1]+e()}},
+  view(d,g){
+    const my=d.turn===g.me,m=d.mv,f=flip(g),up=f?1:0;
+    const goal=(y,c)=>`<rect x="${GL}" y="${y}" width="${GR-GL}" height="5" fill="${c}" opacity=".35"/><path d="M${GL} ${y+(y<0?5:0)}v${y<0?-5:5}h${GR-GL}v${y<0?5:-5}" stroke="${c}" stroke-width="1.4"/>`;
+    const b=P(g,d.ball);
+    return {t:m&&m.goal!==null&&m.goal!==undefined&&!g.over?'Golo de '+g.nm(m.goal)+'!':my?(g.mode==='duo'?g.nm(g.me)+', é a sua vez!':'É a sua vez!'):'É a vez de '+g.nm(d.turn),
+      s:my?(g.mode==='duo'?`${g.nm(g.me)} marca na baliza de ${g.me?'baixo':'cima'}.`:'Marque na baliza de cima.'):'Espere um bocadinho…',
+      html:g.score(d.g,d.turn)+`<svg class="f" id="fld" viewBox="0 -6 100 142" fill="none" stroke-linecap="round"><rect x=".7" width="98.6" height="${H}" stroke="#1b1c3a" stroke-width="1"/><path d="M0 65h100M25 0v18h50V0M25 130v-18h50v18" stroke="#b9c9b0" stroke-width=".8"/><circle cx="50" cy="65" r="12" stroke="#b9c9b0" stroke-width=".8"/>
+      ${goal(-5,COL[1-up])}${goal(H,COL[up])}${d.men.map(m=>{const [x,y]=P(g,m);return `<g transform="translate(${x} ${y})" stroke="${COL[m[2]?1:0]}" stroke-width="1"><circle r="${MR}" fill="#fff"/><path d="M-1.2-.6v.1M1.2-.6v.1M-1.3 1q1.3 1 2.6 0"/></g>`}).join('')}
+      <g id="ball" transform="translate(${b[0]} ${b[1]})"><circle r="${BR}" fill="#fff" stroke="#1b1c3a" stroke-width=".9"/><path d="M0-1.2l1.1.8-.4 1.3h-1.4l-.4-1.3z" fill="#1b1c3a"/></g></svg>`};
+  },
+  patch(d,g){if(d.turn===g.me&&!g.over){const s=$('fld'),b=P(g,d.ball),k=flip(g)?-1:1;flick(s,b,COL[d.turn],v=>g.act({t:'f',x:v[0]*k,y:v[1]*k}))}},
+  async anim(d,g){const m=d.mv;$('fld').onpointerdown=null;beep([300,200],'sine');await slide($('ball'),m.path.map(p=>P(g,p)),Math.min(1700,300+m.path.length*11));if(m.goal!==null){beep([523,659,784,1046]);await wait(slow?700:1)}}
+});
+</script>
+</body>
+</html>

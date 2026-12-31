@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batalha naval</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#4cbcec">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#4cbcec;--ac:#0c2f5e}
+.sea{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:min(100%,44dvh);margin:auto;background:#0c2f5e;padding:4px;border-radius:12px}
+.sea button{min-height:0;aspect-ratio:1;padding:0;border-radius:6px;box-shadow:none;background:#bfe8fb}
+.sea button:disabled{opacity:1}
+.sea i{display:block;aspect-ratio:1;border-radius:6px;background:#bfe8fb}
+.sea .n{background:#56616f}.sea .m{background:#bfe8fb radial-gradient(circle,#fff 0 28%,#0c2f5e 30% 36%,transparent 38%)}
+.sea .h{background:radial-gradient(circle,#ffcb3d 0 22%,#d3222f 24% 62%,#56616f 64%)}.sea .x{background:radial-gradient(circle,#ffcb3d 0 22%,#d3222f 24% 62%,#1b1c3a 64%)}
+.duo{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:10px;text-align:left}.duo .sea{width:38%;margin:0;gap:1.5px;padding:3px;border-radius:8px}.duo .sea i{border-radius:2px}
+</style>
+</head>
+<body>
+<script src="base.js"></script>
+<script>
+const SHIPS=[4,3,3,2,2];
+function fleet(){
+  for(;;){const out=[],no=new Set();let ok=true;
+    for(const n of SHIPS){let t=0;for(;t<200;t++){
+        const h=Math.random()<.5,r=Math.floor(Math.random()*(h?8:9-n)),c=Math.floor(Math.random()*(h?9-n:8)),s=Array.from({length:n},(_,i)=>h?r*8+c+i:(r+i)*8+c);
+        if(s.some(x=>no.has(x)))continue;
+        out.push(s);for(const x of s)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const R=(x>>3)+i,K=x%8+j;if(R>=0&&R<8&&K>=0&&K<8)no.add(R*8+K)}break}
+      if(t===200){ok=false;break}}
+    if(ok)return out}
+}
+const sunk=(d,o)=>d.s[o].filter(s=>s.every(x=>d.sh[1-o].includes(x)));
+const cls=(d,o,x,see)=>{const hit=d.sh[1-o].includes(x),ship=d.s[o].some(s=>s.includes(x));return hit?(ship?(sunk(d,o).some(s=>s.includes(x))?'x':'h'):'m'):see&&ship?'n':''};
+const cells=f=>Array.from({length:64},(_,x)=>f(x)).join('');
+Jogo({id:'naval',title:'Batalha naval',lead:'Afunde os barcos do inimigo!',how:'Cada um esconde 5 barcos. Toque no mar para disparar. Quem acerta joga outra vez.',
+  modes:['duo','net','bot'],secret:1,
+  fresh:(o,s)=>({s:[fleet(),fleet()],sh:[[],[]],ready:[false,false],turn:s,first:s,last:null}),
+  who:d=>!d.ready[d.first]?d.first:!d.ready[1-d.first]?1-d.first:d.turn,
+  over:d=>sunk(d,1).length===5?0:sunk(d,0).length===5?1:null,
+  act(d,by,a){
+    if(a.t==='mix'&&!d.ready[by])d.s[by]=fleet();
+    if(a.t==='ready')d.ready[by]=true;
+    if(a.t==='f'&&d.ready[0]&&d.ready[1]&&by===d.turn&&Number.isInteger(a.x)&&a.x>=0&&a.x<64&&!d.sh[by].includes(a.x)){
+      const b=sunk(d,1-by).length;d.sh[by].push(a.x);const hit=d.s[1-by].some(s=>s.includes(a.x));
+      d.last={by,hit,sunk:sunk(d,1-by).length>b};if(!hit)d.turn=1-by}
+  },
+  bot(d){
+    if(!d.ready[1])return {t:'ready'};
+    const sh=d.sh[1],sk=sunk(d,0).flat(),open=x=>!sh.includes(x),hits=sh.filter(x=>d.s[0].some(s=>s.includes(x))&&!sk.includes(x));
+    const near=x=>[x%8?x-1:-1,x%8<7?x+1:-1,x-8,x+8].filter(y=>y>=0&&y<64&&open(y));
+    const line=hits.flatMap(x=>near(x).filter(y=>hits.includes(2*x-y))),c=line.length?line:hits.flatMap(near);
+    const all=[...Array(64).keys()].filter(open);
+    return {t:'f',x:pick(c.length?c:all.filter(x=>((x>>3)+x)%2===0).length?all.filter(x=>((x>>3)+x)%2===0):all)};
+  },
+  view(d,g){
+    const me=g.me,o=1-me;
+    if(!d.ready[me])return {t:(g.mode==='duo'?g.nm(me)+', os':'Os')+' seus barcos',s:'Se não gostar do sítio, baralhe.',html:`<div class="sea">${cells(x=>`<i class="${cls(d,me,x,true)}"></i>`)}</div>`,
+      foot:`<button class="main" id="ok" data-m='{"t":"ready"}'>Estou pronto(a)</button><button data-m='{"t":"mix"}'>Baralhar os barcos</button>`};
+    if(!d.ready[o])return {t:'Barcos escondidos!',s:g.nm(o)+' ainda está a esconder os barcos…',html:''};
+    const my=d.turn===me,l=d.last,mine=l&&l.by===me,who=mine?'':g.nm(o)+': ';
+    const r=l?(l.sunk?'Barco ao fundo!':l.hit?'Acertou!':'Água!'):'';
+    return {t:r?who+r:my?'É a sua vez!':'É a vez de '+g.nm(o),s:my?(l&&l.by===me&&l.hit?'Dispare outra vez.':(l?'É a sua vez: toque':'Toque')+' no mar do inimigo.'):g.mode==='duo'?'Acabou a sua vez.':'É a vez de '+g.nm(o)+'…',
+      html:`<div class="sea" aria-label="Mar do inimigo">${cells(x=>{const c=cls(d,o,x,g.over);return `<button class="${c}" data-m='{"t":"f","x":${x}}' aria-label="${'ABCDEFGH'[x%8]}${(x>>3)+1}${c==='m'?' água':c==='h'||c==='x'?' acertou':''}" ${d.sh[me].includes(x)||!my||g.over?'disabled':''}></button>`})}</div>
+      <div class="duo"><div class="sea">${cells(x=>`<i class="${cls(d,me,x,true)}"></i>`)}</div><p>Os seus barcos: ${5-sunk(d,me).length} de 5<br>Inimigo: ${5-sunk(d,o).length} de 5</p></div>`};
+  },
+  patch(d){const n=d.sh[0].length+d.sh[1].length;if(n&&n!==this.n)beep(d.last.sunk?[200,160,120,90]:d.last.hit?[220,140]:[500,350],d.last.hit?'sawtooth':'sine');this.n=n}
+});
+</script>
+</body>
+</html>

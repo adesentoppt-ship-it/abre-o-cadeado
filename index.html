@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Abre o cadeado</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jogo infantil em português para descobrir os 4 números secretos de um cadeado, um de cada vez, com as pistas maior e menor. Joga-se sozinho, a dois no mesmo telefone ou cada um no seu com um código de 4 números, com opção de passar a vez a quem não errou. Cadeado amarelo com cara sobre fundo coral. Jogo de adivinhar o número, higher or lower, para crianças.">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -130,7 +131,7 @@ const V={
   home:()=>`<div><h2>Descubra os 4 números!</h2><p>Diga um número. O cadeado responde se é maior ou menor.</p></div>
     ${btn('duo','Jogar a dois<small>no mesmo telemóvel</small>','main')}
     ${btn('net','Jogar à distância<small>cada um no seu telemóvel</small>','main')}
-    ${btn('solo','Jogar contra o cadeado<small>ele escolhe os números</small>')}${WEB?'<a class="wa" style="background:var(--paper)" href="guerra-de-papel.html">Outro jogo: Guerra de papel</a>':''}`,
+    ${btn('solo','Jogar contra o cadeado<small>ele escolhe os números</small>')}${WEB?'<a class="wa" style="background:var(--paper)" href="jogos.html">Todos os jogos</a>':''}`,
   names:()=>`<h2>Quem vai jogar?</h2>
     <label>Quem esconde primeiro<input type="text" id="n0" maxlength="12" autocomplete="off" value="${esc(S.names[0])}"></label>
     <label>Quem descobre primeiro<input type="text" id="n1" maxlength="12" autocomplete="off" value="${esc(S.names[1])}"></label>

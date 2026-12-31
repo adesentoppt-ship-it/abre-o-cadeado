@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stop</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#ff8a70">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#ff8a70;--ac:#6b1020}
+.let{font-size:84px;line-height:1;background:var(--paper);border-radius:20px;width:112px;margin:0 auto 8px;padding:8px 0}
+.top{display:flex;align-items:center;justify-content:center;gap:18px}.top .let{margin:0}#clk{font-size:34px}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rev{display:grid;gap:7px;margin-top:4px}.rev>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rev p{grid-column:1/3;margin:0;font-size:15px;text-align:left}
+.rev button{display:flex;justify-content:space-between;gap:6px;box-shadow:none;padding:6px 10px;overflow-wrap:anywhere;text-align:left}.rev .no{opacity:.65;text-decoration:line-through}
+</style>
+</head>
+<body>
+<script src="base.js"></script>
+<script>
+const CAT=['Nome','Animal','Fruta ou comida','Cor','País ou terra','Objeto'], LET='ABCDEFGILMNOPRSTV', N=5;
+const pt=(d,s,i)=>d.bad[s][i]?0:!d.bad[1-s][i]&&norm(d.w[0][i])===norm(d.w[1][i])?5:10;
+const sum=(d,s)=>CAT.reduce((a,_,i)=>a+pt(d,s,i),0);
+const words=()=>CAT.map((_,i)=>($('w'+i)?.value||'').trim().slice(0,24));
+Jogo({id:'stop',title:'Stop',lead:'Escreva depressa e grite Stop!',how:'Sai uma letra e cada um escreve palavras que começam por ela. Palavra certa vale 10 pontos; se for igual à do outro, vale 5.',
+  modes:['duo','net'],secret:2,
+  fresh:(o,s)=>{const q=shuffle([...LET]).slice(0,N);return {q,r:0,first:s,w:[null,null],bad:[[],[]],pts:[0,0],by:null}},
+  who:d=>!d.w[d.first]?d.first:!d.w[1-d.first]?1-d.first:null,
+  over:d=>d.r<N?null:d.pts[0]===d.pts[1]?-1:d.pts[0]>d.pts[1]?0:1,
+  act(d,by,a){
+    if(a.t==='w'&&!d.w[by]&&Array.isArray(a.w)&&a.r===d.r){
+      d.w[by]=CAT.map((_,i)=>String(a.w[i]||'').slice(0,24));d.bad[by]=d.w[by].map(w=>norm(w)[0]!==d.q[d.r]);d.by??=by}
+    if(!d.w[0]||!d.w[1])return;
+    if(a.t==='bad'&&[0,1].includes(a.s)&&d.w[a.s][a.i])d.bad[a.s][a.i]=!d.bad[a.s][a.i];
+    if(a.t==='next'&&a.r===d.r){d.pts=d.pts.map((p,s)=>p+sum(d,s));d.r++;if(d.r<N){d.w=[null,null];d.bad=[[],[]];d.by=null;d.first=1-d.first}}
+  },
+  do:{
+    stop(d,g){const w=words();if(g.mode==='net'&&w.some(x=>!x)){g.say('Só pode gritar Stop com tudo preenchido!');beep([200]);return}g.act({t:'w',w,r:d.r})}
+  },
+  view(d,g){
+    if(g.over)return {t:'',html:g.score(d.pts)};
+    const L=d.q[d.r],me=g.me;
+    if(d.w[0]&&d.w[1])return {t:g.mode==='net'?'Stop de '+g.nm(d.by)+'!':'Vamos ver as palavras!',s:'Se uma palavra não vale, toque nela.',key:null,
+      html:g.score([0,1].map(s=>`${d.pts[s]} + ${sum(d,s)}`))+`<div class="rev">${CAT.map((c,i)=>`<div><p>${c} com ${L}</p>${[0,1].map(s=>`<button class="${d.bad[s][i]?'no':''}" data-m='{"t":"bad","s":${s},"i":${i}}' ${d.w[s][i]?'':'disabled'}><span>${esc(d.w[s][i]||'—')}</span><span>${pt(d,s,i)}</span></button>`).join('')}</div>`).join('')}</div>`,
+      foot:`<button class="main" id="nx" data-m='{"t":"next","r":${d.r}}'>${d.r<N-1?'Próxima letra':'Ver quem ganhou'}</button>`};
+    if(d.w[me])return {t:'Stop!',s:'A receber as palavras do outro…',html:''};
+    return {t:g.mode==='duo'?g.nm(me)+', escreva!':'Escreva depressa!',s:`Letra ${d.r+1} de ${N}`,key:'w'+g.G.rd+d.r,
+      html:`<div class="top"><div class="big let">${L}</div>${g.mode==='duo'?'<div><div class="big" id="clk"></div>segundos</div>':''}</div><div class="frm">${CAT.map((c,i)=>`<label>${c}<input type="text" id="w${i}" maxlength="24" autocomplete="off" autocapitalize="words" data-enter="go"></label>`).join('')}</div>`,
+      foot:`<button class="main" id="go" data-do="stop">${g.mode==='duo'?'Já acabei':'STOP!'}</button>`};
+  },
+  patch(d,g,fresh){
+    if(g.over||d.w[g.me])return;
+    if(g.mode==='net'){if(d.w[1-g.me]){beep([880,880,880],'square');g.act({t:'w',w:words(),r:d.r})}}
+    else if(fresh)g.clock(75,()=>g.act({t:'w',w:words(),r:d.r}));
+  }
+});
+</script>
+</body>
+</html>

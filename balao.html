@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balão das palavras</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#cdb2ff">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--bg:#cdb2ff;--ac:#3b1575}
+.bal{height:min(21dvh,170px);display:block;margin:auto;overflow:visible}.bal g{transition:transform .5s cubic-bezier(.3,1.6,.6,1);transform-origin:60px 118px}
+.wd{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 12px}.wd span{font-size:27px;width:30px;height:40px;line-height:40px;background:var(--paper);border-bottom:4px solid var(--ink);border-radius:7px 7px 0 0}.wd .sp{background:none;border:0;width:14px}.wd .ms{color:#b5172a}
+.kb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px 5px}.kb button{min-height:44px;padding:0;font-size:20px;border-radius:11px}.kb .y:disabled{background:#8fe0a8;opacity:1}
+.frm{display:grid;gap:9px}
+</style>
+</head>
+<body>
+<script src="base.js"></script>
+<script>
+const LIST={Animal:'elefante,girafa,borboleta,tartaruga,crocodilo,pinguim,golfinho,galinha,caracol,macaco,coelho,formiga',Fruta:'morango,banana,laranja,melancia,cereja,ananás,framboesa,pêssego',País:'portugal,brasil,espanha,frança,itália,japão,argentina,angola','Coisa de casa':'frigorífico,televisão,almofada,espelho,cadeira,garrafa,tesoura,candeeiro',Comida:'chocolate,esparguete,panqueca,gelado,sopa,queijo,torrada,pipocas'};
+const MAX=7, wrong=d=>d.g.filter(l=>!norm(d.word).includes(l)).length, solved=d=>[...norm(d.word)].every(c=>!/[A-Z]/.test(c)||d.g.includes(c));
+const deal=d=>{const h=pick(Object.keys(LIST));let w;do w=pick(LIST[h].split(','));while(d.old.includes(w));d.old.push(w);Object.assign(d,{word:w,hint:h})};
+const N=d=>d.bot?5:6;
+Jogo({id:'balao',title:'Balão das palavras',lead:'Descubra a palavra antes que o balão esvazie!',how:'Um escreve uma palavra secreta, o outro tenta letra a letra. Cada letra errada tira ar ao balão.',
+  modes:['duo','net','bot'],secret:2,botName:'Jogar sozinho(a)',
+  fresh:(o,s,m)=>{const d={bot:m==='bot',h:m==='bot'?1:s,r:0,word:'',hint:'',g:[],end:null,pts:[0,0],old:[]};if(d.bot)deal(d);return d},
+  who:d=>d.word?1-d.h:d.h,
+  over:d=>d.r<N(d)?null:d.pts[0]===d.pts[1]?-1:d.pts[0]>d.pts[1]?0:1,
+  act(d,by,a){
+    if(a.t==='w'&&by===d.h&&!d.word){const w=String(a.w).replace(/[^\p{L} -]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);if(norm(w).replace(/[^A-Z]/g,'').length>1){d.word=w;d.hint=String(a.h||'').slice(0,30)}}
+    else if(a.t==='l'&&by!==d.h&&d.word&&d.end===null&&/^[A-Z]$/.test(a.l)&&!d.g.includes(a.l)){d.g.push(a.l);if(solved(d)){d.end=1;d.pts[by]++}else if(wrong(d)>=MAX){d.end=0;d.pts[d.h]++}}
+    else if(a.t==='next'&&d.end!==null&&a.r===d.r){d.r++;Object.assign(d,{word:'',hint:'',g:[],end:null});if(d.bot){if(d.r<N(d))deal(d)}else d.h=1-d.h}
+  },
+  do:{lock(d,g){const w=$('sw').value;if(norm(w).replace(/[^A-Z]/g,'').length<2){g.say('Escreva uma palavra com pelo menos 2 letras.');beep([200]);return}g.act({t:'w',w,h:$('sh').value})}},
+  view(d,g){
+    if(g.over)return {t:'',html:g.score(d.pts)};
+    const hid=g.me===d.h,n=N(d);
+    if(!d.word)return hid?{t:(g.mode==='duo'?g.nm(g.me)+', e':'E')+'screva uma palavra',s:`Palavra ${d.r+1} de ${n}`,key:'w'+g.G.rd+d.r,html:`<div class="frm"><label>Palavra secreta<input type="text" id="sw" maxlength="16" autocomplete="off" autocorrect="off" data-enter="go"></label><label>Pista (se quiser)<input type="text" id="sh" maxlength="30" autocomplete="off" placeholder="por exemplo: é um animal" data-enter="go"></label></div>`,
+      foot:'<button class="main" id="go" data-do="lock">Esconder a palavra</button>'}:{t:g.nm(d.h)+' está a escrever',s:'Vem aí uma palavra secreta…',html:g.score(d.pts)};
+    const w=wrong(d),end=d.end!==null,k=end&&!d.end?.12:1-w*.115,up=norm(d.word);
+    return {t:end?(d.end?'Acertou na palavra!':'O balão esvaziou!'):hid?g.nm(1-g.me)+' está a tentar':'Escolha uma letra',
+      s:end?`A palavra era ${esc(d.word)}.`:(d.hint?'Pista: '+esc(d.hint)+'. ':'')+`Faltam ${MAX-w} erros para esvaziar.`,
+      html:g.score(d.pts)+`<svg class="bal" viewBox="0 0 120 150"><path d="M60 118q-7 9 0 16t0 16" fill="none" stroke="#1b1c3a" stroke-width="2"/><g style="transform:scale(${k})"><ellipse cx="60" cy="58" rx="46" ry="54" fill="#e8344a"/><path d="M54 118l6-8 6 8z" fill="#b5172a"/><ellipse cx="42" cy="36" rx="8" ry="13" fill="#fff" opacity=".6" transform="rotate(25 42 36)"/><g fill="#1b1c3a"><circle cx="46" cy="60" r="4"/><circle cx="74" cy="60" r="4"/></g><path d="${w>3?'M50 82q10-10 20 0':'M48 74q12 12 24 0'}" fill="none" stroke="#1b1c3a" stroke-width="3" stroke-linecap="round"/></g></svg>
+      <div class="wd">${[...d.word].map((c,i)=>/[A-Z]/.test(up[i])?`<span class="big ${end&&!d.g.includes(up[i])?'ms':''}">${end||hid||d.g.includes(up[i])?esc(c.toUpperCase()):''}</span>`:'<span class="sp"></span>').join('')}</div>`
+      +(end?'':`<div class="kb">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>`<button class="${d.g.includes(l)&&up.includes(l)?'y':''}" data-m='{"t":"l","l":"${l}"}' ${hid||d.g.includes(l)?'disabled':''}>${l}</button>`).join('')}</div>`),
+      foot:end?`<button class="main" id="nx" data-m='{"t":"next","r":${d.r}}'>${d.r<n-1?'Próxima palavra':'Ver quem ganhou'}</button>`:''};
+  },
+  patch(d){const n=d.g.length;if(n&&n!==this.n)beep(d.end===1?[523,659,784]:d.end===0?[300,200,120]:norm(d.word).includes(d.g.at(-1))?[600]:[240,190]);this.n=n}
+});
+</script>
+</body>
+</html>

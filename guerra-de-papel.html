@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Guerra de papel</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#ffcb3d;--ink:#1c2145;--blue:#2447d6;--red:#d3222f;--paper:#fffef8}
@@ -130,7 +131,7 @@ const chk=()=>`<label class="chk"><input type="checkbox" id="hard" ${S.hard?'che
 const nm=i=>esc(S.G['p'+i].name), my=()=>S.mode==='duo'||S.G.turn===S.me;
 const V={
   home:()=>['Marque, dobre e acerte!','Marque um ponto no seu lado. Ao dobrar o papel, a tinta passa para o lado do inimigo.',
-    btn('duo','Jogar a dois<small>no mesmo telemóvel</small>','main')+btn('net','Jogar à distância<small>cada um no seu telemóvel</small>','main')+btn('bot','Jogar contra o computador')+chk()+'<a class="lnk" href="./">Outro jogo: Abre o cadeado</a>'],
+    btn('duo','Jogar a dois<small>no mesmo telemóvel</small>','main')+btn('net','Jogar à distância<small>cada um no seu telemóvel</small>','main')+btn('bot','Jogar contra o computador')+chk()+'<a class="lnk" href="jogos.html">Todos os jogos</a>'],
   names:()=>['Quem vai jogar?','',`<label>Caneta azul (começa)<input type="text" id="n0" maxlength="12" autocomplete="off" value="${esc(S.names[0])}"></label>
     <label>Caneta vermelha<input type="text" id="n1" maxlength="12" autocomplete="off" value="${esc(S.names[1])}"></label>${chk()}`+btn('start','Começar','main')+btn('home','Voltar')],
   net:()=>['Cada um no seu telemóvel','',err()+`<label>O seu nome<input type="text" id="nn" maxlength="12" autocomplete="off" value="${esc(S.nn)}"></label>`+

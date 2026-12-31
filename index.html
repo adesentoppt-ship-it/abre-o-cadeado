@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abre o cadeado</title>
+<meta name="claude:search" content="Jogo infantil em português para descobrir os 4 números secretos de um cadeado, um de cada vez, com as pistas maior e menor. Joga-se sozinho, a dois no mesmo telefone ou cada um no seu com um código de 4 números, com opção de passar a vez a quem não errou. Cadeado amarelo com cara sobre fundo coral. Jogo de adivinhar o número, higher or lower, para crianças.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ff7a68;--ink:#3a0d2e;--lock:#ffd23f;--lock2:#f2ac1d;--teal:#0fb8a9;--paper:#fff6ec}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);color-scheme:light;font:700 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:460px;margin:auto;padding:14px 16px 28px;text-align:center}
+h1,h2,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:34px}h2{font-size:28px}p{margin:6px 0}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;cursor:pointer;min-height:48px;border-radius:18px;padding:10px 18px;background:var(--paper);box-shadow:0 5px 0 var(--ink)}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:25px;text-align:left}
+header button{font-size:15px;min-height:44px;padding:6px 14px}
+#lock{display:block;width:min(74vw,290px,40vh);min-width:200px;margin:4px auto 6px;overflow:visible}
+#sh{transition:transform .5s cubic-bezier(.3,1.6,.6,1);transform-origin:215px 150px}
+.open #sh{transform:translateY(-26px) rotate(16deg)}
+.pup{transition:transform .25s}
+.up .pup{transform:translateY(-7px)}.down .pup{transform:translateY(7px)}
+.shake{animation:sh .4s}.jump{animation:ju .6s}
+@keyframes sh{25%{transform:translateX(-9px)}50%{transform:translateX(9px)}75%{transform:translateX(-5px)}}
+@keyframes ju{40%{transform:translateY(-20px) scale(1.04)}}
+.d text{font:400 40px "Lilita One",Nunito,sans-serif;text-anchor:middle;fill:var(--ink)}
+.d rect{fill:var(--paper);stroke:var(--ink);stroke-width:5}
+.d.now rect{stroke:var(--teal);stroke-width:8}
+.d.ok rect{fill:var(--teal)}
+</style>
+<header><h1>Abre o cadeado</h1><button id="snd" aria-pressed="true">Som: sim</button></header>
+<svg id="lock" viewBox="0 -6 300 336" role="img" aria-label="Cadeado com quatro números">
+  <g id="sh" fill="none"><path d="M85 165V88a65 65 0 0 1 130 0v120" stroke="#3a0d2e" stroke-width="42"/><path d="M85 162V88a65 65 0 0 1 130 0v120" stroke="#dfe6ea" stroke-width="30"/></g>
+  <rect x="22" y="146" width="256" height="182" rx="46" fill="#f2ac1d" stroke="#3a0d2e" stroke-width="6"/>
+  <path d="M25 192a43 43 0 0 1 43-43h164a43 43 0 0 1 43 43v78a43 43 0 0 1-43 43H68a43 43 0 0 1-43-43z" fill="#ffd23f"/>
+  <path d="M46 186q4-18 24-19" fill="none" stroke="#fff6ec" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#fff" stroke="#3a0d2e" stroke-width="5"><circle cx="112" cy="184" r="19"/><circle cx="188" cy="184" r="19"/></g>
+  <g class="pup" fill="#3a0d2e"><circle cx="112" cy="184" r="9"/><circle cx="188" cy="184" r="9"/><circle cx="115" cy="181" r="3" fill="#fff"/><circle cx="191" cy="181" r="3" fill="#fff"/></g>
+  <circle cx="76" cy="208" r="9" fill="#ff7a68"/><circle cx="224" cy="208" r="9" fill="#ff7a68"/>
+  <path id="mouth" d="M136 206q14 12 28 0" fill="#c22548" stroke="#3a0d2e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="dials"></g>
+</svg>
+
+<style>
+#panel{display:grid;gap:12px}
+#msg{min-height:64px;display:grid;place-content:center}
+#msg .big{font-size:30px}
+#msg p{margin:2px 0 0}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 8px}
+.keys button{font:400 30px/1 "Lilita One",Nunito,sans-serif;min-height:58px;padding:0}
+.keys button:disabled{background:#e96554;color:#3a0d2e;box-shadow:none;transform:translateY(4px);cursor:default}
+.keys button.x{opacity:.5;text-decoration:line-through}
+.keys small{display:block;font:800 13px/1 Nunito,sans-serif;margin-top:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 0}
+.main{background:var(--teal);font:400 23px/1.15 "Lilita One",Nunito,sans-serif;min-height:62px}
+#panel>button small{display:block;font:700 15px/1.3 Nunito,sans-serif}
+label{display:block;text-align:left}
+label input[type=text]{display:block;width:100%;min-height:50px;border:4px solid var(--ink);border-radius:16px;background:var(--paper);padding:6px 14px}
+.chk{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px}
+.chk input{width:26px;height:26px;accent-color:var(--ink);flex:none}
+.wa{display:grid;place-content:center;min-height:62px;border-radius:18px;background:var(--teal);box-shadow:0 5px 0 var(--ink);color:var(--ink);text-decoration:none;font:400 23px/1.15 "Lilita One",Nunito,sans-serif}
+#code{letter-spacing:.3em;text-align:center;font-size:24px}
+.code{font:400 64px/1.1 "Lilita One",Nunito,sans-serif;letter-spacing:.12em}
+.err{background:var(--paper);border-radius:16px;padding:10px 14px}
+.score{display:flex;gap:10px}.score div{flex:1;background:var(--paper);border-radius:18px;padding:8px}
+.score b{display:block;font:400 30px/1.1 "Lilita One",Nunito,sans-serif}
+.score div,.score b{overflow-wrap:anywhere}
+i.c{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall 2.6s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translate(var(--x),108vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){i.c{display:none}}
+</style>
+<section id="panel"></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), ORD=['1º','2º','3º','4º'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('cadeado-'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('cadeado-'+k,JSON.stringify(v))}catch{}};
+let S={scr:'home',mode:'solo',names:load('names',['Pai','Filha']),pts:[0,0],done:[0,0],turn:1,
+  secret:[],pos:0,tries:0,used:{},say:'',sub:'',snd:true,rec:false,
+  pass:load('pass',true),G:null,me:null,code:load('code',''),gh:0,wait:false,err:''};
+const K=()=>S.scr.replace(/^g/,'');
+let ac;
+function beep(notes){
+  if(!S.snd)return;
+  try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;
+      o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch{}
+}
+function anim(c){const l=$('lock');l.classList.remove('shake','jump');l.getBoundingClientRect();l.classList.add(c)}
+function look(c){$('lock').classList.remove('up','down');if(c)$('lock').classList.add(c)}
+const rnd=()=>Array.from({length:4},()=>Math.floor(Math.random()*10));
+const who=()=>esc(S.names[S.turn]), hider=()=>esc(S.names[1-S.turn]);
+const tr=n=>n+(n===1?' tentativa':' tentativas');
+
+function dials(){
+  const set=K()==='set', win=K()==='win', play=K()==='play';
+  $('dials').innerHTML=ORD.map((_,i)=>{
+    const has=set||win?S.secret[i]!==undefined:play&&i<S.pos;
+    const now=set?i===S.secret.length:play&&i===S.pos;
+    const x=39+i*57;
+    return `<g class="d ${now?'now':''} ${has&&!set?'ok':''}"><rect x="${x}" y="232" width="50" height="62" rx="13"/><text x="${x+25}" y="277">${has?S.secret[i]:'?'}</text></g>`}).join('');
+  $('lock').classList.toggle('open',win&&(!S.G||S.pos>3));
+  $('mouth').setAttribute('d',win&&(!S.G||S.pos>3)?'M130 202q20 34 40 0z':'M136 206q14 12 28 0');
+}
+function keys(){
+  let lo=-1,hi=10;const play=K()==='play', idle=S.scr==='gplay'&&!myTurn();
+  if(play)for(const k in S.used){if(S.used[k]==='maior')lo=Math.max(lo,+k);else hi=Math.min(hi,+k)}
+  return '<div class="keys">'+Array.from({length:10},(_,n)=>{
+    const u=play&&S.used[n], off=play?idle||u||n<=lo||n>=hi:S.secret.length>3;
+    return `<button id="k${n}" data-n="${n}" ${off?'disabled':''} ${play&&(n<=lo||n>=hi)?'class="x"':''} aria-label="${n}${u?', o número é '+u:''}">${n}${u?`<small>${u}</small>`:''}</button>`}).join('')+'</div>';
+}
+const btn=(a,t,c='')=>`<button id="b-${a}" data-a="${a}" class="${c}">${t}</button>`;
+const chkPass=()=>`<label class="chk"><input type="checkbox" id="pass" ${S.pass?'checked':''}>Quem erra passa a vez ao outro</label>`;
+const err=()=>S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:'';
+const V={
+  home:()=>`<div><h2>Descubra os 4 números!</h2><p>Diga um número. O cadeado responde se é maior ou menor.</p></div>
+    ${btn('duo','Jogar a dois<small>no mesmo telemóvel</small>','main')}
+    ${btn('net','Jogar à distância<small>cada um no seu telemóvel</small>','main')}
+    ${btn('solo','Jogar contra o cadeado<small>ele escolhe os números</small>')}`,
+  names:()=>`<h2>Quem vai jogar?</h2>
+    <label>Quem esconde primeiro<input type="text" id="n0" maxlength="12" autocomplete="off" value="${esc(S.names[0])}"></label>
+    <label>Quem descobre primeiro<input type="text" id="n1" maxlength="12" autocomplete="off" value="${esc(S.names[1])}"></label>
+    ${chkPass()}${btn('start','Começar','main')}${btn('home','Voltar')}`,
+  set:()=>`<div><h2>${hider()}, esconda 4 números</h2><p>${who()} não pode espreitar!</p></div>${keys()}
+    <div class="row">${btn('del','Apagar')}${btn('rnd','Sortear')}</div>
+    ${S.secret.length===4?btn('hide','Trancar o cadeado','main'):''}`,
+  pass:()=>`<div><h2>Cadeado trancado!</h2><p>Passe o telefone para ${who()}.</p></div>${btn('go',who()+' está pronto(a)','main')}`,
+  play:()=>`<div id="msg" role="status"><div class="big">${S.say}</div><p>${S.sub}</p></div>${keys()}
+    <p>${tr(S.tries)}${S.mode==='duo'?' de '+who():''}</p>${btn('home','Sair do jogo')}`,
+  net:()=>`<h2>Cada um no seu telemóvel</h2>${err()}
+    <label>O seu nome<input type="text" id="nn" maxlength="12" autocomplete="off" value="${esc(S.nn??load('nn',''))}"></label>
+    ${WEB&&location.hash==='#'+S.code?btn('join','Entrar no jogo '+esc(S.code),'main')+btn('home','Voltar'):`${chkPass()}${btn('create','Criar um jogo<small>e receber um código</small>','main')}
+    <label>Ou escreva o código que recebeu<input type="text" id="code" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.code)}"></label>
+    ${btn('join','Entrar no jogo')}${btn('home','Voltar')}`}`,
+  busy:()=>`<div role="status"><h2>A ligar…</h2><p>Só um momento. Deixe o jogo aberto nos dois telemóveis.</p></div>${btn('home','Voltar')}`,
+  globby:()=>`<div role="status"><h2>Diga este código</h2><div class="code">${esc(S.code)}</div><p>No outro telemóvel: Jogar à distância, escrever o código e Entrar no jogo.</p></div>
+    ${WEB?`<a class="wa" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Vamos jogar Abre o cadeado! Código '+S.code+': '+location.href.split('#')[0]+'#'+S.code)}">Enviar pelo WhatsApp</a><p>Depois volte aqui e deixe esta página aberta.</p>`:''}${btn('home','Cancelar')}`,
+  gset:()=>`<div>${S.me!==null?`<h2>Esconda 4 números</h2><p>para ${who()} descobrir</p>`:`<h2>${hider()}, esconda 4 números</h2><p>${who()} não pode espreitar!</p>`}</div>${err()}${keys()}
+    <div class="row">${btn('del','Apagar')}${btn('rnd','Sortear')}</div>
+    ${S.secret.length===4?btn('ghide','Trancar o cadeado','main'):''}`,
+  gwait:()=>`<div role="status"><h2>Cadeado trancado!</h2><p>${esc(S.names[1-S.me])} ainda está a esconder os números…</p></div>${err()}${btn('home','Sair do jogo')}`,
+  gpass:()=>`<div><h2>Cadeado trancado!</h2><p>Passe o telefone para ${esc(S.names[1])}.</p></div>${btn('gready','Agora escondo eu','main')}`,
+  gplay:()=>{const o=S.G['p'+(1-S.turn)];return `<div id="msg" role="status"><div class="big">${S.say}</div><p>${S.sub}</p></div>${err()}
+    ${S.wait?btn('gnext','Agora joga '+hider(),'main'):''}${keys()}
+    <p>${who()}: ${S.pos} de 4 abertos · ${hider()}: ${+o.pos||0} de 4</p>${btn('home','Sair do jogo')}`},
+  gwin:()=>{const w=winner(S.G),t=w<0?'Empate!':S.me===null?esc(S.names[w])+' ganhou!':w===S.me?'Você ganhou!':esc(S.names[w])+' ganhou!';
+    return `<div role="status"><h2>${t}</h2>${S.pos<4?'<p>Eram estes os seus números.</p>':''}</div>${err()}
+    <div class="score">${[0,1].map(i=>`<div>${esc(S.names[i])}<b>${(+S.G.wins[i]||0)+(w===i?1:0)}</b>${(+S.G.wins[i]||0)+(w===i?1:0)===1?'vitória':'vitórias'}<br>${tr(+S.G['p'+i].tries||0)}</div>`).join('')}</div>
+    ${btn('gagain','Jogar outra vez','main')}${btn('home','Início')}`},
+  gdone:()=>`<div role="status"><h2>O seu cadeado abriu!</h2><p>${tr(S.tries)}. ${hider()} ainda está a tentar…</p></div>${err()}${btn('home','Sair do jogo')}`,
+  win:()=>{
+    const duo=S.mode==='duo', even=S.done[0]===S.done[1], [a,b]=S.pts;
+    const lead=!even?'Agora trocam: é a vez de '+hider()+' descobrir.':a===b?'Empate!':esc(S.names[a<b?0:1])+' está a ganhar!';
+    return `<div role="status"><h2>O cadeado abriu!</h2><p>${duo?who()+' conseguiu':'Conseguiu'} em ${tr(S.tries)}.${S.rec?' Novo recorde!':''}</p></div>
+    ${duo?`<div class="score">${[0,1].map(i=>`<div>${esc(S.names[i])}<b>${S.pts[i]}</b>${S.pts[i]===1?'tentativa':'tentativas'}</div>`).join('')}</div><p>${lead}<br>Ganha quem fizer menos tentativas.</p>${btn('next','Trocar e jogar','main')}`
+      :`<p>Melhor resultado: ${tr(load('rec',S.tries))}</p>${btn('solo','Jogar outra vez','main')}`}${btn('home','Início')}`}
+};
+function draw(){
+  const f=document.activeElement?.id;
+  $('panel').innerHTML=V[S.scr]();dials();
+  $('snd').textContent='Som: '+(S.snd?'sim':'não');$('snd').setAttribute('aria-pressed',S.snd);
+  if(f&&$(f)&&!$(f).disabled)$(f).focus({preventScroll:true});
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+// Jogo com dois cadeados: p0 e p1 guardam cada um o que esconderam (hid) e o que já descobriram.
+const fresh=(name,id)=>({name,id,hid:'',pos:0,tries:0,used:[],last:[],left:false});
+const dev=load('dev',null)||Math.random().toString(36).slice(2);save('dev',dev);
+const copy=o=>JSON.parse(JSON.stringify(o));
+const myTurn=()=>!S.wait&&S.pos<4&&(!S.G.pass||S.me===null||S.G.turn===S.me);
+function winner(g){const a=g.p0,b=g.p1;
+  if(g.pass)return a.pos>3?0:b.pos>3?1:null;
+  return a.pos>3&&b.pos>3?(a.tries===b.tries?-1:a.tries<b.tries?0:1):null}
+let ref=null,stop=null,pending=0,later=null,chain=Promise.resolve();
+const WERR='Não consegui enviar a jogada. Veja a Internet e tente outra vez.';
+function send(patch){
+  if(!ref)return;const to=ref;pending++;
+  chain=chain.then(()=>to.update(patch).catch(()=>new Promise(r=>setTimeout(r,800)).then(()=>to.update(patch))))
+    .then(()=>{if(to===ref)S.err=''},()=>{if(to===ref)S.err=WERR})
+    .then(()=>{pending--;if(to!==ref)return;if(!pending&&later){const d=later;later=null;take(d)}else if(S.err)draw()});
+}
+function leave(){
+  if(stop){stop();stop=null}
+  if(ref&&S.G&&S.me!==null)send({['p'+S.me]:{left:true}});
+  ref=null;later=null;S.G=null;S.me=null;S.wait=false;S.err=''}
+// Põe no ecrã o estado do jogo visto por um jogador
+function sync(){
+  const g=S.G;S.names=[g.p0.name,g.p1.name||'O outro'];
+  const w=g.p0.hid&&g.p1.hid?winner(g):null, p=S.me??(w>=0&&w!==null?w:g.turn), q=g['p'+p], o=g['p'+(1-p)];
+  const old=S.scr;
+  if(S.me!==null){
+    if(!g.p1.id){S.scr='globby';return}
+    if(!q.hid){if(old!=='gset')S.secret=[];S.scr='gset';S.turn=1-p;look('');return}
+    if(!o.hid){S.scr='gwait';S.secret=[];return}
+  }
+  S.turn=p;S.secret=[...String(o.hid)].map(Number);S.pos=+q.pos||0;S.tries=+q.tries||0;
+  S.used={};for(const [n,k] of q.used)S.used[n]=k==='maior'?'maior':'menor';
+  if(w!==null){S.scr='gwin';look('');if(old!=='gwin'&&(w===p||S.pos>3)){party();beep([523,659,784,1046,784,1046])}return}
+  if(!g.pass&&S.pos>3){S.scr='gdone';return}
+  S.scr='gplay';
+  if(old!=='gplay')ask();
+}
+function ask(){
+  const g=S.G,mine=S.me===null||!g.pass||g.turn===S.me;look('');
+  S.say=mine?(S.me===null?who()+', é a sua vez!':'É a sua vez!'):'É a vez de '+hider();
+  S.sub=mine?`Qual é o ${ORD[S.pos]} número?`:'Espere um bocadinho…';
+}
+function take(d){
+  if(pending){later=d;return}
+  const g=copy(d),old=S.G,o='p'+(1-S.me);S.G=g;
+  const turned=old&&old.turn!==g.turn, news=old&&g[o].tries!==old[o].tries&&g[o].last.length;
+  sync();
+  if(S.scr==='gplay'&&old&&(turned||news)){
+    if(turned){ask();if(g.turn===S.me)beep([660,880])}
+    if(news&&g.pass){const [n,k]=g[o].last;
+      const t=k==='ok'?`${hider()} acertou o ${+n}!`:`${hider()} disse ${+n} e errou.`;
+      S.sub=t+' '+(g.turn===S.me?`Qual é o ${ORD[S.pos]} número?`:'Continua a jogar.')}
+  }
+  if(g[o].left&&S.scr!=='gwin')S.err=`${g[o].name} saiu do jogo. Pode voltar a entrar com o código ${S.code}.`;else if(/saiu do jogo/.test(S.err))S.err='';
+  draw();
+}
+function guess(n){
+  if(!myTurn())return;
+  const g=S.G=copy(S.G),p=S.turn,q=g['p'+p],t=S.secret[S.pos],ok=n===t,w=t>n?'maior':'menor';
+  q.tries++;q.last=[n,ok?'ok':w];
+  if(ok){q.pos++;q.used=[]}else{q.used.push([n,w]);if(g.pass)g.turn=1-p}
+  if(S.me!==null)send(ok||!g.pass?{['p'+p]:q}:{['p'+p]:q,turn:g.turn});
+  if(!ok&&g.pass&&S.me===null){S.wait=true;S.used[n]=w;S.tries++}else sync();
+  if(S.scr==='gplay'){
+    if(ok){S.say=`Acertou, é o ${n}!`;S.sub=`Agora, qual é o ${ORD[S.pos]} número?`;look('')}
+    else{S.say=`É ${w} que ${n}!`;S.sub=g.pass?`Errou: passa a vez a ${hider()}.`:`Tente outra vez o ${ORD[S.pos]} número.`;look(t>n?'up':'down')}
+    if(ok)beep([520,660,780]);else beep(t>n?[330,440]:[330,240]);
+  }
+  draw();anim(ok?'jump':'shake');
+}
+function again(g){const w=winner(g),e=i=>({...g['p'+i],hid:'',pos:0,tries:0,used:[],last:[]});
+  return {p0:e(0),p1:e(1),turn:w>=0?1-w:1-g.turn,wins:[0,1].map(i=>(+g.wins[i]||0)+(w===i?1:0))}}
+const NODB='Para jogar à distância, este jogo tem de estar aberto no Claude, com a sessão iniciada, nos dois telemóveis.';
+// Fora do Claude (página no GitHub): liga os dois telemóveis diretamente com o PeerJS, sem contas.
+// Quem cria o jogo guarda o estado; o outro envia as jogadas e recebe o estado inteiro.
+const WEB=!window.claude?.use&&!/claude/.test(location.hostname), PRE='abre-o-cadeado-pt-', LOST='A ligação falhou. A tentar outra vez…';
+const mix=(a,b)=>{for(const k in b){if(/^(__proto__|constructor|prototype)$/.test(k))continue;
+  if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')mix(a[k],b[k]);else a[k]=b[k]}return a};
+let lib=null,link=null;
+const peerLib=()=>window.Peer?Promise.resolve():lib??=new Promise((ok,no)=>{const e=document.createElement('script');
+  e.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.3/dist/peerjs.min.js';e.onload=ok;e.onerror=()=>{lib=null;e.remove();no(Error('lib'))};document.head.append(e)});
+function lost(on){if(on)S.err=LOST;else if(S.err===LOST)S.err='';else return;if(S.G)draw()}
+function room(code){
+  link?.end();
+  let doc=null,peer=null,conn=null,fn=null,out=[],n=0,seen=0,dead=false,timer=0,host=false,first=null;
+  const conns=new Set(), snap=d=>({exists:!!d,data:()=>d});
+  const show=()=>{if(fn&&doc&&!dead){const d=copy(doc);out.forEach(m=>mix(d,copy(m.up)));fn(snap(d))}};
+  const all=()=>{save('sala',{code,doc,seq:room.seq});conns.forEach(c=>{if(c.open)c.send({doc,ack:c.last||0})});show()};
+  const me={
+    host(d,seq){host=true;doc=copy(d);room.seq=seq||{};
+      return peerLib().then(()=>new Promise((ok,no)=>{let up=false;
+        const open=()=>{peer=new Peer(PRE+code);
+          peer.on('open',()=>{up=true;ok()});
+          peer.on('error',e=>{if(!up)no(e)});
+          peer.on('disconnected',()=>{if(up&&!dead)setTimeout(wake,1000)});
+          peer.on('connection',c=>{
+            c.on('open',()=>{conns.add(c);c.send({doc,ack:0})});
+            c.on('close',()=>conns.delete(c));
+            c.on('data',m=>{if(!m||typeof m!=='object')return;
+              if(m.ping){c.send({pong:1});return}
+              const id=String(m.dev);if(!m.up)return;
+              if(m.n>(room.seq[id]||0)){room.seq[id]=m.n;
+                mix(doc,m.up)}
+              c.last=room.seq[id];all()})})};
+        open()}));},
+    join(){return peerLib().then(()=>new Promise((ok,no)=>{first={ok,no};dial();timer=setInterval(beat,3000)}))},
+    get:async()=>snap(doc&&copy(doc)),
+    update(up){up=copy(up);if(host){mix(doc,up);all()}
+      else{n=Math.max(n+1,Date.now());const m={dev,n,up};out.push(m);if(conn?.open)conn.send(m);show()}
+      return Promise.resolve()},
+    onSnapshot(f){fn=f;setTimeout(show);return()=>{fn=null;setTimeout(()=>me.end(),700)}},
+    end(){if(dead)return;dead=true;clearInterval(timer);removeEventListener('visibilitychange',wake,true);peer?.destroy();if(link===me)link=null}
+  };
+  function wake(){if(dead||document.hidden||!peer)return;
+    if(host){if(peer.disconnected&&!peer.destroyed)peer.reconnect()}else beat()}
+  let heard=0,since=0;
+  function dial(){
+    since=Date.now();try{peer?.destroy()}catch{}
+    const p=peer=new Peer();
+    p.on('open',()=>{if(dead||p!==peer)return;const c=conn=p.connect(PRE+code,{reliable:true});
+      c.on('open',()=>{heard=Date.now();out.forEach(m=>c.send(m))});
+      c.on('close',()=>{if(c===conn){conn=null;lost(true)}});
+      c.on('data',m=>{if(c!==conn||!m)return;heard=Date.now();
+        if(m.doc){doc=m.doc;out=out.filter(o=>o.n>(m.ack||0));if(first){first.ok();first=null}lost(false);show()}})});
+    p.on('error',()=>{if(p===peer)conn=null});
+  }
+  function beat(){
+    if(dead||document.hidden)return;const t=Date.now();
+    if(conn?.open&&t-heard<10000){conn.send({ping:1});return}
+    if(t-since>7000){if(doc)lost(true);dial()}
+  }
+  addEventListener('visibilitychange',wake,true);
+  return link=me;
+}
+async function connectWeb(make,name,fail){
+  if(make){
+    for(let i=0;;i++){
+      const code=String(1000+Math.floor(Math.random()*9000)),k=room(code);
+      try{await k.host({at:Date.now(),pass:S.pass,turn:1,wins:[0,0],p0:fresh(name,dev),p1:fresh('','')});return [k,0,code]}
+      catch(e){k.end();if(e?.type!=='unavailable-id'||i>4)throw e}
+    }
+  }
+  const code=S.code,old=load('sala',null),mineHost=old?.code===code&&old.doc?.p0?.id===dev;
+  let k=room(code);
+  if(mineHost){
+    // o servidor pode demorar a libertar o código depois de a página fechar
+    for(let i=0;;i++){try{await k.host(old.doc,old.seq);break}catch(e){k.end();if(e?.type!=='unavailable-id'||i>9||S.scr!=='busy')throw e;await new Promise(r=>setTimeout(r,3500));k=room(code)}}
+    await k.update({p0:{name,left:false}});return [k,0,code]}
+  let t;await Promise.race([k.join(),new Promise((_,no)=>t=setTimeout(()=>no({type:'peer-unavailable'}),40000))]).finally(()=>clearTimeout(t));
+  const g=(await k.get()).data();
+  if(g.p1.id&&g.p1.id!==dev){k.end();fail('Esse jogo já tem dois jogadores.');return null}
+  await k.update({p1:g.p1.id?{name,left:false}:fresh(name,dev)});return [k,1,code];
+}
+async function connect(make){
+  S.nn=S.nn??load('nn','');const name=S.nn.trim()||(make?'Jogador 1':'Jogador 2');save('nn',S.nn);
+  if(!make&&!/^\d{4}$/.test(S.code)){S.err='O código tem 4 números.';return}
+  S.err='';S.scr='busy';draw();
+  const fail=t=>{if(S.scr==='busy'){S.scr='net';S.err=t;draw()}};
+  const late=setTimeout(()=>fail('A ligação está a demorar. Veja a Internet e tente outra vez.'),WEB?45000:15000);
+  try{
+    if(WEB){const x=await connectWeb(make,name,fail);if(!x)return;if(S.scr!=='busy'){x[0].end();return}
+      S.code=x[2];save('code',S.code);S.me=x[1];S.mode='net';S.G=null;listen(x[0]);return}
+    const db=await window.claude.use('db');
+    if(!db)return fail(NODB);
+    let seat=0,r,code=S.code;
+    if(make){
+      for(let i=0;i<8;i++){code=String(1000+Math.floor(Math.random()*9000));r=db.doc('jogos/'+code);
+        const d=(await r.get());if(!d.exists||Date.now()-d.data().at>864e5)break}
+      if(S.scr!=='busy')return;
+      await r.set({at:Date.now(),pass:S.pass,turn:1,wins:[0,0],p0:fresh(name,dev),p1:fresh('','')});
+    }else{
+      r=db.doc('jogos/'+code);const d=await r.get();
+      if(!d.exists)return fail('Não encontrei nenhum jogo com esse código.');
+      const g=d.data();
+      if(g.p0.id===dev)seat=0;else if(!g.p1.id||g.p1.id===dev)seat=1;else return fail('Esse jogo já tem dois jogadores.');
+      if(S.scr!=='busy')return;
+      await r.update({['p'+seat]:g['p'+seat].id?{name,left:false}:fresh(name,dev)});
+    }
+    if(S.scr!=='busy')return;
+    S.code=code;save('code',code);S.me=seat;S.mode='net';S.G=null;listen(r);
+  }catch(e){link?.end();fail(e?.type==='peer-unavailable'?'Não encontrei esse jogo. Confirme o código e veja se o outro telemóvel tem o jogo aberto.':e?.code==='invalid_argument'?'Esta conta só pode ver o jogo. Entre com a mesma conta Claude do dono, ou peça-lhe acesso de Editor.':'Não consegui ligar. Veja a Internet e tente outra vez.')}
+  finally{clearTimeout(late)}
+}
+function listen(r){
+  ref=r;pending=0;later=null;
+  stop=r.onSnapshot(s=>{if(ref===r&&s.exists)take(s.data())},()=>{if(ref===r){S.err='A ligação caiu. Saia e volte a entrar com o código '+S.code+'.';draw()}});
+}
+function begin(){Object.assign(S,{scr:'play',pos:0,tries:0,used:{},rec:false,say:'Qual é o 1º número?',sub:'Escolha de 0 a 9.'});look('');draw()}
+function party(){
+  const c=['#ffd23f','#0fb8a9','#fff6ec','#3a0d2e'];
+  for(let i=0;i<45;i++){const e=document.createElement('i');e.className='c';
+    e.style.cssText=`left:${Math.random()*100}%;background:${c[i%4]};--x:${Math.random()*120-60}px;animation-delay:${Math.random()*.7}s`;
+    document.body.append(e);setTimeout(()=>e.remove(),3600)}
+}
+function num(n){
+  if(S.scr==='gplay'){if(!$('k'+n).disabled)guess(n);return}
+  if(K()==='set'){if(S.secret.length<4){S.secret.push(n);beep([500]);draw()}return}
+  if(S.scr!=='play'||$('k'+n).disabled)return;
+  S.tries++;const t=S.secret[S.pos];
+  if(n!==t){
+    const w=t>n?'maior':'menor';S.used[n]=w;
+    S.say=`É ${w} que ${n}!`;S.sub=`Tente outra vez o ${ORD[S.pos]} número.`;
+    look(t>n?'up':'down');draw();anim('shake');beep(t>n?[330,440]:[330,240]);return;
+  }
+  S.pos++;S.used={};look('');
+  if(S.pos<4){S.say=`Acertou, é o ${n}!`;S.sub=`Agora, qual é o ${ORD[S.pos]} número?`;draw();anim('jump');beep([520,660,780]);return}
+  if(S.mode==='duo'){S.pts[S.turn]+=S.tries;S.done[S.turn]++}
+  else{const r=load('rec',null);S.rec=r!==null&&S.tries<r;if(r===null||S.tries<r)save('rec',S.tries)}
+  S.scr='win';draw();anim('jump');party();beep([523,659,784,1046,784,1046]);
+}
+const A={
+  home(){if(S.scr==='busy')link?.end();leave();S.scr='home';S.secret=[];look('')},
+  net(){S.err='';S.scr='net'},
+  create(){connect(true)}, join(){connect(false)},
+  duo(){S.names=load('names',['Pai','Filha']);S.mode='duo';S.scr='names'},
+  solo(){S.mode='solo';S.secret=rnd();begin()},
+  start(){S.names=[0,1].map(i=>$('n'+i).value.trim()||'Jogador '+(i+1));save('names',S.names);
+    if(S.pass){S.me=null;S.mode='pass';S.gh=0;S.wait=false;S.G={pass:true,turn:1,wins:[0,0],p0:fresh(S.names[0],'a'),p1:fresh(S.names[1],'b')};S.secret=[];S.turn=1;S.scr='gset';return}
+    Object.assign(S,{pts:[0,0],done:[0,0],turn:1,secret:[],scr:'set'})},
+  del(){S.secret.pop()}, rnd(){S.secret=rnd()},
+  hide(){if(S.secret.length===4){S.scr='pass';beep([300,200])}},
+  go(){begin()},
+  ghide(){if(S.secret.length!==4)return;const g=S.G=copy(S.G),h=1-S.turn,q=g['p'+h];q.hid=S.secret.join('');beep([300,200]);
+    if(S.me===null){S.gh=h;S.secret=[];if(h){S.scr='x';sync()}else S.scr='gpass'}
+    else{send({['p'+h]:q});sync()}},
+  gready(){S.turn=0;S.secret=[];S.scr='gset'},
+  gnext(){S.wait=false;S.scr='x';sync()},
+  gagain(){const n=again(S.G);S.G={...S.G,...n};S.wait=false;S.secret=[];
+    if(S.me===null){S.turn=1;S.scr='gset'}else{S.scr='x';send(n);sync()}},
+  next(){S.turn=1-S.turn;S.secret=[];S.scr='set'}
+};
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.n)num(+b.dataset.n);else if(b.dataset.a){A[b.dataset.a]();draw()}});
+$('panel').addEventListener('change',e=>{if(e.target.id==='pass'){S.pass=e.target.checked;save('pass',S.pass)}});
+$('panel').addEventListener('input',e=>{if(/^n[01]$/.test(e.target.id))S.names[+e.target.id[1]]=e.target.value;
+  if(e.target.id==='nn')S.nn=e.target.value;if(e.target.id==='code')S.code=e.target.value=e.target.value.replace(/\D/g,'')});
+$('snd').addEventListener('click',()=>{S.snd=!S.snd;draw();beep([600])});
+addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[0-9]$/.test(e.key))num(+e.key)});
+const start=d=>{if(d&&V[d.scr])S={...S,...d};
+  if(S.scr==='busy')S.scr='net';
+  if(WEB&&/^#\d{4}$/.test(location.hash)){S.code=location.hash.slice(1);S.scr='net'}draw();
+  if(S.me!==null&&S.G)window.claude?.use?.('db').then(db=>{if(db&&S.me!==null)listen(db.doc('jogos/'+S.code))})};
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

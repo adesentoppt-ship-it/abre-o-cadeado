@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guerra de papel</title>
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffcb3d;--ink:#1c2145;--blue:#2447d6;--red:#d3222f;--paper:#fffef8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);color-scheme:light;font:700 17px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:480px;margin:auto;padding:10px 16px 24px;text-align:center}
+h1,h2,.main,.who{font-family:"Gochi Hand",Nunito,cursive;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:28px;text-align:left}h2{font-size:32px}p{margin:4px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button,.lnk{border:0;cursor:pointer;min-height:48px;border-radius:14px;padding:9px 16px;background:var(--paper);box-shadow:0 4px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.5;box-shadow:none;cursor:default}
+header button{font-size:15px;min-height:44px;padding:5px 13px}
+.main{background:var(--blue);color:#fff;font-size:26px;min-height:58px}
+.main small,#panel>button small{display:block;font:700 15px/1.3 Nunito,sans-serif}
+.lnk{display:grid;place-content:center;color:var(--ink);text-decoration:none}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+#msg{min-height:54px;display:grid;place-content:center}#msg h2{font-size:29px}
+#board{position:relative;width:min(100%,43dvh);margin:4px auto;perspective:900px;user-select:none;-webkit-user-select:none}
+#board.demo{width:min(62%,26dvh)}
+#board svg{display:block;width:100%;background:var(--paper);overflow:hidden}
+#top{border-radius:5px 5px 0 0;border-bottom:1.5px dashed #a9a38f}#bot{border-radius:0 0 5px 5px;touch-action:none}
+#board{filter:drop-shadow(0 6px 0 #0002)}
+.who{display:flex;justify-content:space-between;font-size:22px;width:min(100%,43dvh);margin:auto;min-height:24px}
+.flap{position:absolute;left:0;width:100%;height:50%;transform-style:preserve-3d;z-index:2;transition:transform .65s ease-in-out}
+.flap>*{position:absolute;inset:0;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flap .back{background:#efeadb;transform:rotateX(180deg);border-radius:5px}
+.flap.rub{animation:rub .5s}
+@keyframes rub{25%{margin-left:-3px}50%{margin-left:4px}75%{margin-left:-2px}}
+#panel{display:grid;gap:11px;margin-top:8px}
+.row{display:flex;gap:10px}.row>*{flex:1 1 0}
+label{display:block;text-align:left}
+label input[type=text]{display:block;width:100%;min-height:50px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:6px 14px}
+.chk{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px}
+.chk input{width:26px;height:26px;accent-color:var(--blue);flex:none}
+.code{font:400 70px/1 "Gochi Hand",cursive;letter-spacing:.12em}
+#code{letter-spacing:.3em;text-align:center;font-size:24px}
+.err{background:var(--paper);border-radius:14px;padding:9px 14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Guerra de papel</h1><button id="snd" aria-pressed="true">Som: sim</button></header>
+<div id="msg" role="status"></div>
+<div class="who" id="w1"></div>
+<div id="board"><svg id="top" viewBox="0 0 100 70" aria-hidden="true"></svg><svg id="bot" viewBox="0 0 100 70" role="img" aria-label="O seu lado do papel"></svg></div>
+<div class="who" id="w0"></div>
+<section id="panel"></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), H=70, COL=['#2447d6','#d3222f'], INK=[2.4,1.2];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('guerra-'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('guerra-'+k,JSON.stringify(v))}catch{}};
+const copy=o=>JSON.parse(JSON.stringify(o)), wait=ms=>new Promise(r=>setTimeout(r,ms));
+const dev=load('dev',null)||Math.random().toString(36).slice(2);save('dev',dev);
+const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+let S={scr:'home',mode:'',me:0,G:null,men:[],aim:null,busy:false,snd:true,hard:load('hard',false),names:load('names',['Pai','Filha']),
+  nn:load('nn',''),code:load('code',''),err:'',say:'',sub:'',rd:-1}, tok=0;
+let ac;
+function beep(ns,type='triangle'){
+  if(!S.snd)return;
+  try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;
+      o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch{}
+}
+// Cada lado do papel mede 100 x 70. A posição guarda-se como [x, distância à dobra],
+// por isso um ponto e a sua marca do outro lado têm os mesmos números.
+function crowd(){
+  for(;;){const m=[];
+    for(let t=0;t<900&&m.length<10;t++){const p=[6+Math.random()*88,8+Math.random()*54].map(v=>Math.round(v*10)/10);
+      if(m.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>13.5))m.push(p)}
+    if(m.length===10)return m}
+}
+const fresh=(name,id)=>({name,id,men:crowd(),shots:[],ready:false,left:false});
+const newG=(a,b)=>({at:Date.now(),hard:S.hard?1:0,turn:0,rd:1,wins:[0,0],p0:a,p1:b});
+function dead(g,o){ // bonecos do jogador o já atingidos
+  const R=INK[g.hard?1:0],d=new Set();
+  for(const s of g['p'+(1-o)].shots)g['p'+o].men.forEach((m,i)=>{
+    if(((m[0]-s[0])/(3.4+R))**2+((m[1]-s[1])/(5.4+R))**2<=1)d.add(i)});
+  return d;
+}
+const left=(g,o)=>10-dead(g,o).size;
+const winner=g=>left(g,1)===0?0:left(g,0)===0?1:null;
+const EXTRA=['<path d="M-2.6-5h5.2M-1.5-5v-1.6h3V-5"/>','<path d="M3.6-1l2.2-4"/>','<path d="M-3.6-1v-5l3 1-3 1"/>','<circle cx="3.9" cy="0" r="1.6"/>','<path d="M-2-4.4l-1.6 1.6M2-4.4l1.6 1.6"/>'];
+function man(m,i,c,y,out){
+  const [x]=m.map(Number);
+  return `<g transform="translate(${x} ${y})${out?' rotate(78)':''}" fill="none" stroke="${out?'#8b8a86':c}" stroke-width=".95" stroke-linecap="round" stroke-linejoin="round"><circle cy="-3.4" r="1.9"/><path d="M0-1.5v3.6M-3.4-1L0-.2l3.4-.8M-2.3 5.4L0 2.1l2.3 3.3"/>${EXTRA[i%5]}</g>`;
+}
+function blot(s,R,c,y,old){
+  const x=+s[0],k=Math.round(x*7+s[1]*13);
+  return `<g fill="${c}" opacity="${old?.45:.92}"><circle cx="${x}" cy="${y}" r="${R}"/>${[0,1,2,3,4].map(i=>{const a=k+i*1.3;
+    return `<circle cx="${(x+Math.cos(a)*R*.8).toFixed(2)}" cy="${(y+Math.sin(a)*R*.8).toFixed(2)}" r="${(R*(.25+((k+i*3)%4)/12)).toFixed(2)}"/>`}).join('')}</g>`;
+}
+function half(g,o,up,aim){
+  const Y=d=>up?H-d:+d, R=INK[g.hard?1:0], me=g['p'+o], he=g['p'+(1-o)], out=dead(g,o);
+  return me.men.map((m,i)=>man(m,i,COL[o],Y(m[1]),out.has(i))).join('')
+    +he.shots.map((s,i)=>blot(s,R,COL[1-o],Y(s[1]),i<he.shots.length-1)).join('')
+    +me.shots.map((s,i)=>`<circle cx="${+s[0]}" cy="${Y(s[1])}" r="1" fill="${COL[o]}" opacity="${i<me.shots.length-1?.3:.8}"/>`).join('')
+    +(aim?`<circle cx="${aim[0]}" cy="${Y(aim[1])}" r="${R}" fill="${COL[o]}"/><circle cx="${aim[0]}" cy="${Y(aim[1])}" r="${R+2.6}" fill="none" stroke="${COL[o]}" stroke-width=".5" stroke-dasharray="1.5 1.2"/>`:'');
+}
+const DEMO={hard:0,p0:{men:[[14,20],[33,48],[52,22],[70,52],[88,26]],shots:[[33,24]]},p1:{men:[[16,44],[33,24],[56,50],[72,20],[88,46]],shots:[[60,38]]}};
+const sees=()=>['place','play','win','wait'].includes(S.scr);
+function paper(g=S.G){
+  const on=sees()&&g, demo=S.scr==='home';
+  $('board').hidden=!on&&!demo;$('board').classList.toggle('demo',demo);
+  $('w0').hidden=$('w1').hidden=!on;
+  if(demo){$('top').innerHTML=half(DEMO,1,true);$('bot').innerHTML=half(DEMO,0,false);return}
+  if(!on)return;
+  const me=S.me,o=1-me,pl=S.scr==='place',v=pl?{...g,['p'+me]:{...g['p'+me],men:S.men}}:g;
+  $('bot').innerHTML=half(v,me,false,S.aim);
+  $('top').innerHTML=pl||S.scr==='wait'?'<text x="50" y="38" text-anchor="middle" font-size="6" fill="#8b8a86">lado do inimigo</text>':half(v,o,true);
+  const row=i=>`<span style="color:${i?'#a80f1b':'#1a36ab'}">${esc(g['p'+i].name||'…')}</span><span>${left(g,i)} de pé</span>`;
+  $('w0').innerHTML=row(me);$('w1').innerHTML=row(o);
+}
+const btn=(a,t,c='',x='')=>`<button id="b-${a}" data-a="${a}" class="${c}" ${x}>${t}</button>`;
+const err=()=>S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:'';
+const chk=()=>`<label class="chk"><input type="checkbox" id="hard" ${S.hard?'checked':''}>Mais difícil: pingo de tinta pequeno</label>`;
+const nm=i=>esc(S.G['p'+i].name), my=()=>S.mode==='duo'||S.G.turn===S.me;
+const V={
+  home:()=>['Marque, dobre e acerte!','Marque um ponto no seu lado. Ao dobrar o papel, a tinta passa para o lado do inimigo.',
+    btn('duo','Jogar a dois<small>no mesmo telemóvel</small>','main')+btn('net','Jogar à distância<small>cada um no seu telemóvel</small>','main')+btn('bot','Jogar contra o computador')+chk()+'<a class="lnk" href="./">Outro jogo: Abre o cadeado</a>'],
+  names:()=>['Quem vai jogar?','',`<label>Caneta azul (começa)<input type="text" id="n0" maxlength="12" autocomplete="off" value="${esc(S.names[0])}"></label>
+    <label>Caneta vermelha<input type="text" id="n1" maxlength="12" autocomplete="off" value="${esc(S.names[1])}"></label>${chk()}`+btn('start','Começar','main')+btn('home','Voltar')],
+  net:()=>['Cada um no seu telemóvel','',err()+`<label>O seu nome<input type="text" id="nn" maxlength="12" autocomplete="off" value="${esc(S.nn)}"></label>`+
+    (location.hash==='#'+S.code?btn('join','Entrar no jogo '+esc(S.code),'main'):chk()+btn('create','Criar um jogo<small>e receber um código</small>','main')+
+    `<label>Ou escreva o código que recebeu<input type="text" id="code" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.code)}"></label>`+btn('join','Entrar no jogo'))+btn('home','Voltar')],
+  busy:()=>['A ligar…','Só um momento. Deixe o jogo aberto nos dois telemóveis.',btn('home','Voltar')],
+  lobby:()=>['Diga este código','',`<div class="code">${esc(S.code)}</div><p>No outro telemóvel: Jogar à distância, escrever o código e Entrar no jogo.</p>
+    <a class="lnk main" id="wa" target="_blank" rel="noopener" style="color:#fff" href="https://wa.me/?text=${encodeURIComponent('Vamos jogar Guerra de papel! Código '+S.code+': '+location.href.split('#')[0]+'#'+S.code)}">Enviar pelo WhatsApp</a><p>Depois volte aqui e deixe esta página aberta.</p>`+btn('home','Cancelar')],
+  place:()=>[(S.mode==='duo'?nm(S.me)+', a':'A')+'rrume os seus bonecos','Arraste com o dedo para os mudar de sítio.',err()+btn('ready','Estou pronto(a)','main')+`<div class="row">${btn('mix','Baralhar')}${btn('home','Sair')}</div>`],
+  wait:()=>['Exército pronto!',nm(1-S.me)+' ainda está a arrumar os bonecos…',err()+btn('home','Sair do jogo')],
+  play:()=>[S.say,S.sub,err()+(S.pass?btn('pass','Agora joga '+nm(1-S.me),'main'):btn('fold','Dobrar o papel','main',S.aim&&!S.busy&&my()?'':'disabled'))+btn('home','Sair do jogo')],
+  win:()=>{const w=winner(S.G);return [S.mode==='duo'?nm(w)+' ganhou!':w===S.me?'Você ganhou!':nm(w)+' ganhou!',`Vitórias: ${nm(0)} ${+S.G.wins[0]+(w===0)} · ${nm(1)} ${+S.G.wins[1]+(w===1)}`,err()+btn('again','Jogar outra vez','main')+btn('home','Início')]}
+};
+function draw(){
+  const f=document.activeElement?.id,[t,s,p]=V[S.scr]();
+  $('msg').innerHTML=`<h2>${t}</h2>${s?`<p>${s}</p>`:''}`;$('panel').innerHTML=p;paper();
+  $('snd').textContent='Som: '+(S.snd?'sim':'não');$('snd').setAttribute('aria-pressed',S.snd);
+  if(f&&$(f)&&!$(f).disabled)$(f).focus({preventScroll:true});
+}
+function ask(){
+  S.say=my()?(S.mode==='duo'?nm(S.me)+', é a sua vez!':'É a sua vez!'):'É a vez de '+nm(1-S.me);
+  S.sub=my()?'Toque no seu lado para marcar o ponto.':'Espere um bocadinho…';
+}
+// Dobra o lado de quem jogou por cima do outro, esfrega e abre
+async function fold(who,after){
+  const up=who!==S.me,src=$(up?'top':'bot'),f=document.createElement('div'),T=slow?1:.25;
+  f.className='flap';f.style.cssText=(up?'top:0;transform-origin:50% 100%':'top:50%;transform-origin:50% 0');
+  const c=src.cloneNode(true);c.removeAttribute('id');const b=document.createElement('div');b.className='back';f.append(c,b);
+  $('board').append(f);src.style.visibility='hidden';f.getBoundingClientRect();
+  try{
+    f.style.transform=`rotateX(${up?-180:180}deg)`;beep([240,300],'sine');await wait(700*T);
+    f.classList.add('rub');beep([130,150,130],'sawtooth');after();src.style.visibility='hidden';await wait(520*T);
+    f.style.transform='rotateX(0deg)';await wait(680*T);
+  }finally{f.remove();src.style.visibility=''}
+}
+// Mostra uma jogada já decidida: g0 antes, g depois
+async function show(g,who){
+  const k=tok,g0=S.G,hit=left(g,1-who)<left(g0,1-who);
+  S.busy=true;S.say=S.mode!=='duo'&&who===S.me?'A dobrar o papel…':nm(who)+' dobra o papel…';S.sub='';
+  if(who!==S.me){const v=copy(g0);v['p'+who].shots=g['p'+who].shots.slice(0,-1);S.aim=null;draw();
+    const s=g['p'+who].shots.at(-1);$('top').insertAdjacentHTML('beforeend',`<circle cx="${+s[0]}" cy="${H-s[1]}" r="${INK[g.hard?1:0]}" fill="${COL[who]}"/>`);await wait(slow?750:200)}
+  else draw();
+  if(k!==tok)return;
+  await fold(who,()=>{if(k===tok){S.G=g;S.aim=null;paper()}});
+  if(k!==tok)return;
+  S.busy=false;S.G=g;
+  const n=left(g0,1-who)-left(g,1-who),mine=S.mode==='duo'||who===S.me;
+  if(winner(g)!==null){S.scr='win';draw();party();beep([523,659,784,1046,784,1046]);return}
+  if(hit){beep([520,660,780]);S.say=n>1?`Acertou em ${n}!`:'Acertou!';if(!mine)S.say=nm(who)+' acertou!';S.sub=mine?'Joga outra vez: marque outro ponto.':'E joga outra vez…'}
+  else{beep([330,230]);S.say=mine?'Falhou!':nm(who)+' falhou!';S.sub=S.mode==='duo'?'Passe o telemóvel ao outro.':mine?'Agora é a vez de '+nm(1-who)+'.':'É a sua vez: marque o ponto.';if(S.mode==='duo')S.pass=true}
+  draw();
+}
+async function shoot(){
+  if(S.scr!=='play'||S.busy||S.pass||!S.aim||!my())return;
+  const g=copy(S.G),i=S.me,b=left(g,1-i),k=tok;g['p'+i].shots.push(S.aim);
+  if(left(g,1-i)===b)g.turn=1-i;
+  if(S.mode==='net')send({['p'+i]:{shots:g['p'+i].shots},turn:g.turn});
+  await show(g,i);
+  if(k!==tok)return;
+  if(S.mode==='bot')bot();else flush();
+}
+async function bot(){
+  const k=tok;
+  while(k===tok&&S.scr==='play'&&S.G.turn===1){
+    S.busy=true;await wait(slow?1100:200);if(k!==tok)return;
+    const g=copy(S.G),out=dead(g,0),al=g.p0.men.filter((_,i)=>!out.has(i)),m=al[Math.floor(Math.random()*al.length)];
+    const e=()=>(Math.random()+Math.random()+Math.random()-1.5)*(g.hard?9:16), cl=(v,a,z)=>Math.round(Math.min(z,Math.max(a,v))*10)/10;
+    const b=left(g,0);g.p1.shots.push([cl(m[0]+e(),2,98),cl(m[1]+e(),2,68)]);
+    if(left(g,0)===b)g.turn=0;
+    await show(g,1);
+  }
+}
+function party(){
+  for(let i=0;i<36&&slow;i++){const e=document.createElement('i');
+    e.style.cssText=`position:fixed;top:-20px;left:${Math.random()*100}%;width:11px;height:16px;pointer-events:none;background:${['#2447d6','#d3222f','#fffef8','#1c2145'][i%4]}`;
+    document.body.append(e);e.animate([{},{transform:`translate(${Math.random()*120-60}px,108vh) rotate(720deg)`}],{duration:2200+Math.random()*900,delay:Math.random()*600,easing:'ease-in',fill:'forwards'}).onfinish=()=>e.remove()}
+}
+function begin(){S.scr='play';S.aim=null;S.busy=false;S.pass=false;ask()}
+// ---- Jogar à distância: liga os dois telemóveis diretamente com o PeerJS, sem contas ----
+const PRE='guerra-de-papel-pt-', LOST='A ligação falhou. A tentar outra vez…';
+const mix=(a,b)=>{for(const k in b){if(/^(__proto__|constructor|prototype)$/.test(k))continue;
+  if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')mix(a[k],b[k]);else a[k]=b[k]}return a};
+let lib=null,link=null;
+const peerLib=()=>window.Peer?Promise.resolve():lib??=new Promise((ok,no)=>{const e=document.createElement('script');
+  e.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.3/dist/peerjs.min.js';e.onload=ok;e.onerror=()=>{lib=null;e.remove();no(Error('lib'))};document.head.append(e)});
+function lost(on){if(on)S.err=LOST;else if(S.err===LOST)S.err='';else return;if(S.G&&!S.busy)draw()}
+function room(code){
+  link?.end();
+  let doc=null,peer=null,conn=null,fn=null,out=[],n=0,seen=0,dead=false,timer=0,host=false,first=null;
+  const conns=new Set(), snap=d=>({exists:!!d,data:()=>d});
+  const show=()=>{if(fn&&doc&&!dead){const d=copy(doc);out.forEach(m=>mix(d,copy(m.up)));fn(snap(d))}};
+  const all=()=>{save('sala',{code,doc,seq:room.seq});conns.forEach(c=>{if(c.open)c.send({doc,ack:c.last||0})});show()};
+  const me={
+    host(d,seq){host=true;doc=copy(d);room.seq=seq||{};
+      return peerLib().then(()=>new Promise((ok,no)=>{let up=false;
+        const open=()=>{peer=new Peer(PRE+code);
+          peer.on('open',()=>{up=true;ok()});
+          peer.on('error',e=>{if(!up)no(e)});
+          peer.on('disconnected',()=>{if(up&&!dead)setTimeout(wake,1000)});
+          peer.on('connection',c=>{
+            c.on('open',()=>{conns.add(c);c.send({doc,ack:0})});
+            c.on('close',()=>conns.delete(c));
+            c.on('data',m=>{if(!m||typeof m!=='object')return;
+              if(m.ping){c.send({pong:1});return}
+              const id=String(m.dev);if(!m.up)return;
+              if(m.n>(room.seq[id]||0)){room.seq[id]=m.n;
+                mix(doc,m.up)}
+              c.last=room.seq[id];all()})})};
+        open()}));},
+    join(){return peerLib().then(()=>new Promise((ok,no)=>{first={ok,no};dial();timer=setInterval(beat,3000)}))},
+    get:async()=>snap(doc&&copy(doc)),
+    update(up){up=copy(up);if(host){mix(doc,up);all()}
+      else{n=Math.max(n+1,Date.now());const m={dev,n,up};out.push(m);if(conn?.open)conn.send(m);show()}
+      return Promise.resolve()},
+    onSnapshot(f){fn=f;setTimeout(show);return()=>{fn=null;setTimeout(()=>me.end(),700)}},
+    end(){if(dead)return;dead=true;clearInterval(timer);removeEventListener('visibilitychange',wake,true);peer?.destroy();if(link===me)link=null}
+  };
+  function wake(){if(dead||document.hidden||!peer)return;
+    if(host){if(peer.disconnected&&!peer.destroyed)peer.reconnect()}else beat()}
+  let heard=0,since=0;
+  function dial(){
+    since=Date.now();try{peer?.destroy()}catch{}
+    const p=peer=new Peer();
+    p.on('open',()=>{if(dead||p!==peer)return;const c=conn=p.connect(PRE+code,{reliable:true});
+      c.on('open',()=>{heard=Date.now();out.forEach(m=>c.send(m))});
+      c.on('close',()=>{if(c===conn){conn=null;lost(true)}});
+      c.on('data',m=>{if(c!==conn||!m)return;heard=Date.now();
+        if(m.doc){doc=m.doc;out=out.filter(o=>o.n>(m.ack||0));if(first){first.ok();first=null}lost(false);show()}})});
+    p.on('error',()=>{if(p===peer)conn=null});
+  }
+  function beat(){
+    if(dead||document.hidden)return;const t=Date.now();
+    if(conn?.open&&t-heard<10000){conn.send({ping:1});return}
+    if(t-since>7000){if(doc)lost(true);dial()}
+  }
+  addEventListener('visibilitychange',wake,true);
+  return link=me;
+}
+let ref=null,stop=null,later=null;
+const send=p=>ref?.update(p);
+function leave(){
+  tok++;if(ref&&S.G)send({['p'+S.me]:{left:true}});if(stop)stop();stop=ref=later=null;
+  document.querySelectorAll('.flap').forEach(f=>f.remove());$('top').style.visibility=$('bot').style.visibility='';
+  S.G=null;S.me=0;S.busy=false;S.pass=false;S.aim=null;S.err='';S.mode='';S.rd=-1;
+}
+function flush(){if(later&&!S.busy){const d=later;later=null;take(d)}}
+function take(d){
+  if(S.busy){later=d;return}
+  const g=copy(d),me=S.me,o=1-me,old=S.G,k=tok;
+  if(g['p'+o].left)S.err=`${g['p'+o].name} saiu do jogo. Pode voltar a entrar com o código ${S.code}.`;else if(/saiu do jogo/.test(S.err))S.err='';
+  if(!g.p1.id){S.G=g;S.scr='lobby';draw();return}
+  if(g.rd!==S.rd){S.rd=g.rd;S.men=copy(g['p'+me].men)}
+  if(!g['p'+me].ready){const was=S.scr;S.G=g;S.scr='place';if(was!=='place'||old?.['p'+o].left!==g['p'+o].left)draw();return}
+  if(!g['p'+o].ready){S.G=g;S.scr='wait';draw();return}
+  if(S.scr==='play'&&old&&g['p'+o].shots.length===old['p'+o].shots.length+1){show(g,o).then(()=>{if(k===tok)flush()});return}
+  const was=S.scr,same=was==='play'&&old&&g.turn===old.turn;S.G=g;
+  if(winner(g)!==null)S.scr='win';else if(!same){begin()}
+  draw();
+}
+async function connect(make){
+  const name=S.nn.trim()||(make?'Jogador 1':'Jogador 2');save('nn',S.nn);
+  if(!make&&!/^\d{4}$/.test(S.code)){S.err='O código tem 4 números.';return draw()}
+  S.err='';S.scr='busy';draw();
+  const fail=t=>{if(S.scr==='busy'){S.scr='net';S.err=t;draw()}}, late=setTimeout(()=>fail('A ligação está a demorar. Veja a Internet e tente outra vez.'),45000);
+  try{
+    let k,seat=0,code=S.code;
+    if(make){
+      for(let i=0;;i++){code=String(1000+Math.floor(Math.random()*9000));k=room(code);
+        try{await k.host(newG(fresh(name,dev),{...fresh('',''),men:crowd()}));break}catch(e){k.end();if(e?.type!=='unavailable-id'||i>4)throw e}}
+    }else{
+      const old=load('sala',null);k=room(code);
+      if(old?.code===code&&old.doc?.p0?.id===dev){
+        // o servidor pode demorar a libertar o código depois de a página fechar
+        for(let i=0;;i++){try{await k.host(old.doc,old.seq);break}catch(e){k.end();if(e?.type!=='unavailable-id'||i>9||S.scr!=='busy')throw e;await wait(3500);k=room(code)}}
+        await k.update({p0:{name,left:false}});
+      }else{
+        seat=1;let t;await Promise.race([k.join(),new Promise((_,no)=>t=setTimeout(()=>no({type:'peer-unavailable'}),40000))]).finally(()=>clearTimeout(t));
+        const g=(await k.get()).data();
+        if(g.p1.id&&g.p1.id!==dev){k.end();return fail('Esse jogo já tem dois jogadores.')}
+        await k.update({p1:{name,id:dev,left:false}});
+      }
+    }
+    if(S.scr!=='busy'){k.end();return}
+    tok++;S.code=code;save('code',code);S.me=seat;S.mode='net';S.G=null;S.rd=-1;S.busy=false;later=null;ref=k;
+    stop=k.onSnapshot(s=>{if(ref===k&&s.exists)take(s.data())});
+  }catch(e){link?.end();fail(e?.type==='peer-unavailable'?'Não encontrei esse jogo. Confirme o código e veja se o outro telemóvel tem o jogo aberto.':'Não consegui ligar. Veja a Internet e tente outra vez.')}
+  finally{clearTimeout(late)}
+}
+const A={
+  home(){if(S.scr==='busy')link?.end();leave();S.scr='home'},
+  duo(){S.scr='names'}, net(){S.err='';S.scr='net'}, create(){connect(true)}, join(){connect(false)},
+  bot(){tok++;S.mode='bot';S.me=0;S.G=newG(fresh('Você','a'),{...fresh('Computador','b'),ready:true});S.men=copy(S.G.p0.men);S.scr='place'},
+  start(){S.names=[0,1].map(i=>$('n'+i).value.trim()||'Jogador '+(i+1));save('names',S.names);
+    tok++;S.mode='duo';S.me=0;S.G=newG(fresh(S.names[0],'a'),fresh(S.names[1],'b'));S.men=copy(S.G.p0.men);S.scr='place'},
+  mix(){S.men=crowd()},
+  ready(){const p='p'+S.me;S.G=copy(S.G);S.G[p].men=S.men;S.G[p].ready=true;beep([400,520]);
+    if(S.mode==='net'){S.scr='wait';send({[p]:{men:S.men,ready:true}});if(S.G['p'+(1-S.me)].ready)begin();return}
+    if(S.mode==='duo'&&!S.G['p'+(1-S.me)].ready){S.me=1-S.me;S.men=copy(S.G['p'+S.me].men);return}
+    S.me=S.mode==='duo'?S.G.turn:0;begin();if(S.mode==='bot'&&S.G.turn===1)setTimeout(bot)},
+  fold(){shoot();return true},
+  pass(){S.pass=false;S.me=S.G.turn;ask()},
+  again(){const g=S.G,w=winner(g),e=()=>({men:crowd(),shots:[],ready:false});
+    const n={rd:g.rd+1,turn:1-w,wins:[0,1].map(i=>+g.wins[i]+(i===w?1:0)),p0:e(),p1:e()};
+    if(S.mode==='net'){send(n);return true}
+    S.G={...g,...n,p0:{...g.p0,...n.p0},p1:{...g.p1,...n.p1}};if(S.mode==='bot')S.G.p1.ready=true;
+    S.me=0;S.men=copy(S.G.p0.men);S.scr='place'}
+};
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!A[b.dataset.a]())draw()});
+$('panel').addEventListener('change',e=>{if(e.target.id==='hard'){S.hard=e.target.checked;save('hard',S.hard)}});
+$('panel').addEventListener('input',e=>{const t=e.target;if(/^n[01]$/.test(t.id))S.names[+t.id[1]]=t.value;
+  if(t.id==='nn')S.nn=t.value;if(t.id==='code')S.code=t.value=t.value.replace(/\D/g,'')});
+$('snd').addEventListener('click',()=>{S.snd=!S.snd;$('snd').textContent='Som: '+(S.snd?'sim':'não');$('snd').setAttribute('aria-pressed',S.snd);beep([600])});
+let grab=-1;
+const at=e=>{const r=$('bot').getBoundingClientRect(),c=(v,a,z)=>Math.round(Math.min(z,Math.max(a,v))*10)/10;
+  return [c((e.clientX-r.left)/r.width*100,1,99),c((e.clientY-r.top)/r.height*H,1,H-1)]};
+function drag(e){
+  const p=at(e);
+  if(S.scr==='place'&&grab>=0){const q=[Math.min(94,Math.max(6,p[0])),Math.min(62,Math.max(8,p[1]))];
+    if(S.men.every((m,i)=>i===grab||Math.hypot(m[0]-q[0],m[1]-q[1])>9)){S.men[grab]=q;paper()}}
+  else if(S.scr==='play'&&!S.busy&&!S.pass&&my()){const f=!S.aim;S.aim=p;paper();if(f)draw()}
+}
+$('bot').addEventListener('pointerdown',e=>{
+  if(S.scr==='place'){const p=at(e);let d=12;grab=-1;S.men.forEach((m,i)=>{const h=Math.hypot(m[0]-p[0],m[1]-p[1]);if(h<d){d=h;grab=i}})}
+  else grab=0;
+  try{$('bot').setPointerCapture(e.pointerId)}catch{}drag(e)});
+$('bot').addEventListener('pointermove',e=>{if(e.buttons)drag(e)});
+if(/^#\d{4}$/.test(location.hash)){S.code=location.hash.slice(1);S.scr='net'}
+draw();
+}
+</script>
+</body>
+</html>

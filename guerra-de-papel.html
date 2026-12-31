@@ -187,7 +187,7 @@ async function shoot(){
   if(S.scr!=='play'||S.busy||S.pass||!S.aim||!my())return;
   const g=copy(S.G),i=S.me,b=left(g,1-i),k=tok;g['p'+i].shots.push(S.aim);
   if(left(g,1-i)===b)g.turn=1-i;
-  if(S.mode==='net')send({['p'+i]:{shots:g['p'+i].shots},turn:g.turn});
+  S.busy=true;if(S.mode==='net')send({['p'+i]:{shots:g['p'+i].shots},turn:g.turn});
   await show(g,i);
   if(k!==tok)return;
   if(S.mode==='bot')bot();else flush();

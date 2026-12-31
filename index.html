@@ -130,7 +130,7 @@ const V={
   home:()=>`<div><h2>Descubra os 4 números!</h2><p>Diga um número. O cadeado responde se é maior ou menor.</p></div>
     ${btn('duo','Jogar a dois<small>no mesmo telemóvel</small>','main')}
     ${btn('net','Jogar à distância<small>cada um no seu telemóvel</small>','main')}
-    ${btn('solo','Jogar contra o cadeado<small>ele escolhe os números</small>')}`,
+    ${btn('solo','Jogar contra o cadeado<small>ele escolhe os números</small>')}${WEB?'<a class="wa" style="background:var(--paper)" href="guerra-de-papel.html">Outro jogo: Guerra de papel</a>':''}`,
   names:()=>`<h2>Quem vai jogar?</h2>
     <label>Quem esconde primeiro<input type="text" id="n0" maxlength="12" autocomplete="off" value="${esc(S.names[0])}"></label>
     <label>Quem descobre primeiro<input type="text" id="n1" maxlength="12" autocomplete="off" value="${esc(S.names[1])}"></label>

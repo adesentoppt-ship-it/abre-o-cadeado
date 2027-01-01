@@ -6,13 +6,15 @@
 <title>Futebol de papel</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#58c777">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="base.css?v=2">
 <style>
 :root{--bg:#58c777;--ac:#123d22}
 </style>
 </head>
 <body>
-<script src="base.js"></script>
+<script src="perfil.js?v=2"></script>
+<script src="video.js?v=2"></script>
+<script src="base.js?v=2"></script>
 <script>
 const H=130, GL=33, GR=67, BR=2.6, MR=3.3;
 const men=()=>{const h=[[50+(Math.random()-.5)*14,11,1]];for(const y of [26,40,54])h.push([12+Math.random()*76,y+(Math.random()-.5)*4,1]);return [...h,...h.map(([x,y])=>[100-x,H-y,0])]};

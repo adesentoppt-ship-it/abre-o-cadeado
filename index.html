@@ -71,8 +71,7 @@ label input[type=text]{display:block;width:100%;min-height:50px;border:4px solid
 .chk{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px}
 .chk input{width:26px;height:26px;accent-color:var(--ink);flex:none}
 .wa{display:grid;place-content:center;min-height:62px;border-radius:18px;background:var(--teal);box-shadow:0 5px 0 var(--ink);color:var(--ink);text-decoration:none;font:400 23px/1.15 "Lilita One",Nunito,sans-serif}
-#code{letter-spacing:.3em;text-align:center;font-size:24px}
-.code{font:400 64px/1.1 "Lilita One",Nunito,sans-serif;letter-spacing:.12em}
+.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rooms button{min-height:58px;padding:4px;font:400 21px/1.1 "Lilita One",Nunito,sans-serif}
 .err{background:var(--paper);border-radius:16px;padding:10px 14px}
 .score{display:flex;gap:10px}.score div{flex:1;background:var(--paper);border-radius:18px;padding:8px}
 .score b{display:block;font:400 30px/1.1 "Lilita One",Nunito,sans-serif}
@@ -83,6 +82,8 @@ i.c{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;animation:
 </style>
 <section id="panel"></section>
 </main>
+<script src="perfil.js?v=2"></script>
+<script src="video.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i), ORD=['1º','2º','3º','4º'];
@@ -91,7 +92,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('cadeado-'+k))??d}
 const save=(k,v)=>{try{localStorage.setItem('cadeado-'+k,JSON.stringify(v))}catch{}};
 let S={scr:'home',mode:'solo',names:load('names',['Pai','Filha']),pts:[0,0],done:[0,0],turn:1,
   secret:[],pos:0,tries:0,used:{},say:'',sub:'',snd:true,rec:false,
-  pass:load('pass',true),G:null,me:null,code:load('code',''),gh:0,wait:false,err:''};
+  pass:load('pass',true),G:null,me:null,code:'',gh:0,wait:false,err:''};
 const K=()=>S.scr.replace(/^g/,'');
 let ac;
 function beep(notes){
@@ -131,7 +132,7 @@ const V={
   home:()=>`<div><h2>Descubra os 4 números!</h2><p>Diga um número. O cadeado responde se é maior ou menor.</p></div>
     ${btn('duo','Jogar a dois<small>no mesmo telemóvel</small>','main')}
     ${btn('net','Jogar à distância<small>cada um no seu telemóvel</small>','main')}
-    ${btn('solo','Jogar contra o cadeado<small>ele escolhe os números</small>')}${WEB?'<a class="wa" style="background:var(--paper)" href="jogos.html">Todos os jogos</a>':''}`,
+    ${btn('solo','Jogar contra o cadeado<small>ele escolhe os números</small>')}${'<a class="wa" style="background:var(--paper)" href="jogos.html">Todos os jogos</a>'}`,
   names:()=>`<h2>Quem vai jogar?</h2>
     <label>Quem esconde primeiro<input type="text" id="n0" maxlength="12" autocomplete="off" value="${esc(S.names[0])}"></label>
     <label>Quem descobre primeiro<input type="text" id="n1" maxlength="12" autocomplete="off" value="${esc(S.names[1])}"></label>
@@ -142,17 +143,15 @@ const V={
   pass:()=>`<div><h2>Cadeado trancado!</h2><p>Passe o telefone para ${who()}.</p></div>${btn('go',who()+' está pronto(a)','main')}`,
   play:()=>`<div id="msg" role="status"><div class="big">${S.say}</div><p>${S.sub}</p></div>${keys()}
     <p>${tr(S.tries)}${S.mode==='duo'?' de '+who():''}</p>${btn('home','Sair do jogo')}`,
-  net:()=>`<h2>Cada um no seu telemóvel</h2>${err()}
-    <label>O seu nome<input type="text" id="nn" maxlength="12" autocomplete="off" value="${esc(S.nn??load('nn',''))}"></label>
-    ${WEB&&location.hash==='#'+S.code?btn('join','Entrar no jogo '+esc(S.code),'main')+btn('home','Voltar'):`${chkPass()}${btn('create','Criar um jogo<small>e receber um código</small>','main')}
-    <label>Ou escreva o código que recebeu<input type="text" id="code" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(S.code)}"></label>
-    ${btn('join','Entrar no jogo')}${btn('home','Voltar')}`}`,
+  net:()=>`<div><h2>Cada um no seu telemóvel</h2><p>Escolham os dois a mesma sala.</p></div>${err()}
+    <label>Nome deste telemóvel<input type="text" id="nn" maxlength="12" autocomplete="off" value="${esc(S.nn??Perfil.nome)}"></label>
+    ${HR?`<button class="main" data-a="join" data-r="${HR}" id="rh">Entrar na Sala ${HR}</button><p>Ou escolha outra sala:</p>`:''}<div class="rooms">${[1,2,3,4,5,6].map(n=>`<button data-a="join" data-r="${n}" id="r${n}">Sala ${n}</button>`).join('')}</div>${chkPass()}${btn('home','Voltar')}`,
   busy:()=>`<div role="status"><h2>A ligar…</h2><p>Só um momento. Deixe o jogo aberto nos dois telemóveis.</p></div>${btn('home','Voltar')}`,
-  globby:()=>`<div role="status"><h2>Diga este código</h2><div class="code">${esc(S.code)}</div><p>No outro telemóvel: Jogar à distância, escrever o código e Entrar no jogo.</p></div>
-    ${WEB?`<a class="wa" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Vamos jogar Abre o cadeado! Código '+S.code+': '+location.href.split('#')[0]+'#'+S.code)}">Enviar pelo WhatsApp</a><p>Depois volte aqui e deixe esta página aberta.</p>`:''}${btn('home','Cancelar')}`,
+  globby:()=>`<div role="status"><h2>Está na Sala ${esc(S.code)}</h2><p>À espera do outro jogador…</p><p>No outro telemóvel: Jogar à distância e tocar em Sala ${esc(S.code)}.</p></div>
+    <a class="wa" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Vamos jogar Abre o cadeado! Estou na Sala '+S.code+': '+location.href.split('#')[0]+'#sala'+S.code)}">Chamar pelo WhatsApp</a><p>Depois volte aqui e deixe esta página aberta.</p>${btn('home','Sair da sala')}`,
   gset:()=>`<div>${S.me!==null?`<h2>Esconda 4 números</h2><p>para ${who()} descobrir</p>`:`<h2>${hider()}, esconda 4 números</h2><p>${who()} não pode espreitar!</p>`}</div>${err()}${keys()}
     <div class="row">${btn('del','Apagar')}${btn('rnd','Sortear')}</div>
-    ${S.secret.length===4?btn('ghide','Trancar o cadeado','main'):''}`,
+    ${S.secret.length===4?btn('ghide','Trancar o cadeado','main'):''}${btn('home','Sair do jogo')}`,
   gwait:()=>`<div role="status"><h2>Cadeado trancado!</h2><p>${esc(S.names[1-S.me])} ainda está a esconder os números…</p></div>${err()}${btn('home','Sair do jogo')}`,
   gpass:()=>`<div><h2>Cadeado trancado!</h2><p>Passe o telefone para ${esc(S.names[1])}.</p></div>${btn('gready','Agora escondo eu','main')}`,
   gplay:()=>{const o=S.G['p'+(1-S.turn)];return `<div id="msg" role="status"><div class="big">${S.say}</div><p>${S.sub}</p></div>${err()}
@@ -179,7 +178,7 @@ function draw(){
 }
 // Jogo com dois cadeados: p0 e p1 guardam cada um o que esconderam (hid) e o que já descobriram.
 const fresh=(name,id)=>({name,id,hid:'',pos:0,tries:0,used:[],last:[],left:false});
-const dev=load('dev',null)||Math.random().toString(36).slice(2);save('dev',dev);
+const dev=Perfil.dev;
 const copy=o=>JSON.parse(JSON.stringify(o));
 const myTurn=()=>!S.wait&&S.pos<4&&(!S.G.pass||S.me===null||S.G.turn===S.me);
 function winner(g){const a=g.p0,b=g.p1;
@@ -209,7 +208,7 @@ function sync(){
   }
   S.turn=p;S.secret=[...String(o.hid)].map(Number);S.pos=+q.pos||0;S.tries=+q.tries||0;
   S.used={};for(const [n,k] of q.used)S.used[n]=k==='maior'?'maior':'menor';
-  if(w!==null){S.scr='gwin';look('');if(old!=='gwin'&&(w===p||S.pos>3)){party();beep([523,659,784,1046,784,1046])}return}
+  if(w!==null){S.scr='gwin';look('');if(S.me!==null&&w>=0)Perfil.conta('cadeado'+g.at+'-'+(+g.wins[0]+ +g.wins[1]),g['p'+(1-S.me)].id,g['p'+(1-S.me)].name,w===S.me);if(old!=='gwin'&&(w===p||S.pos>3)){party();beep([523,659,784,1046,784,1046])}return}
   if(!g.pass&&S.pos>3){S.scr='gdone';return}
   S.scr='gplay';
   if(old!=='gplay')ask();
@@ -230,7 +229,7 @@ function take(d){
       const t=k==='ok'?`${hider()} acertou o ${+n}!`:`${hider()} disse ${+n} e errou.`;
       S.sub=t+' '+(g.turn===S.me?`Qual é o ${ORD[S.pos]} número?`:'Continua a jogar.')}
   }
-  if(g[o].left&&S.scr!=='gwin')S.err=`${g[o].name} saiu do jogo. Pode voltar a entrar com o código ${S.code}.`;else if(/saiu do jogo/.test(S.err))S.err='';
+  if(g[o].left&&S.scr!=='gwin')S.err=`${g[o].name} saiu do jogo. Pode voltar a entrar na Sala ${S.code}.`;else if(/saiu do jogo/.test(S.err))S.err='';
   draw();
 }
 function guess(n){
@@ -249,10 +248,9 @@ function guess(n){
 }
 function again(g){const w=winner(g),e=i=>({...g['p'+i],hid:'',pos:0,tries:0,used:[],last:[]});
   return {p0:e(0),p1:e(1),turn:w>=0?1-w:1-g.turn,wins:[0,1].map(i=>(+g.wins[i]||0)+(w===i?1:0))}}
-const NODB='Para jogar à distância, este jogo tem de estar aberto no Claude, com a sessão iniciada, nos dois telemóveis.';
 // Fora do Claude (página no GitHub): liga os dois telemóveis diretamente com o PeerJS, sem contas.
 // Quem cria o jogo guarda o estado; o outro envia as jogadas e recebe o estado inteiro.
-const WEB=!window.claude?.use&&!/claude/.test(location.hostname), PRE='abre-o-cadeado-pt-', LOST='A ligação falhou. A tentar outra vez…';
+const PRE='abre-o-cadeado-pt-', LOST='A ligação falhou. A tentar outra vez…';
 const mix=(a,b)=>{for(const k in b){if(/^(__proto__|constructor|prototype)$/.test(k))continue;
   if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')mix(a[k],b[k]);else a[k]=b[k]}return a};
 let lib=null,link=null;
@@ -264,7 +262,7 @@ function room(code){
   let doc=null,peer=null,conn=null,fn=null,out=[],n=0,seen=0,dead=false,timer=0,host=false,first=null;
   const conns=new Set(), snap=d=>({exists:!!d,data:()=>d});
   const show=()=>{if(fn&&doc&&!dead){const d=copy(doc);out.forEach(m=>mix(d,copy(m.up)));fn(snap(d))}};
-  const all=()=>{save('sala',{code,doc,seq:room.seq});conns.forEach(c=>{if(c.open)c.send({doc,ack:c.last||0})});show()};
+  const all=()=>{save('sala',{code,doc,seq:room.seq,t:Date.now()});conns.forEach(c=>{if(c.open)c.send({doc,ack:c.last||0})});show()};
   const me={
     host(d,seq){host=true;doc=copy(d);room.seq=seq||{};
       return peerLib().then(()=>new Promise((ok,no)=>{let up=false;
@@ -274,13 +272,14 @@ function room(code){
           peer.on('disconnected',()=>{if(up&&!dead)setTimeout(wake,1000)});
           peer.on('connection',c=>{
             c.on('open',()=>{conns.add(c);c.send({doc,ack:0})});
-            c.on('close',()=>conns.delete(c));
+            c.on('close',()=>{conns.delete(c);setTimeout(()=>{if(!dead&&c.dev&&doc.p1.id===c.dev&&!doc.p1.left&&![...conns].some(x=>x.open&&x.dev===c.dev)){doc.p1.left=true;all()}},9000)});
             c.on('data',m=>{if(!m||typeof m!=='object')return;
               if(m.ping){c.send({pong:1});return}
-              const id=String(m.dev);if(!m.up)return;
+              const id=String(m.dev);if(!m.up)return;c.dev=id;
+              if(doc.p1.id&&doc.p1.id!==id&&!doc.p1.left){c.send({doc,ack:m.n});return}
               if(m.n>(room.seq[id]||0)){room.seq[id]=m.n;
                 mix(doc,m.up)}
-              c.last=room.seq[id];all()})})};
+              c.last=room.seq[id];if(doc.p1.id===id)window.Video?.link(peer,c.peer,doc.p1.name,id);all()})})};
         open()}));},
     join(){return peerLib().then(()=>new Promise((ok,no)=>{first={ok,no};dial();timer=setInterval(beat,3000)}))},
     get:async()=>snap(doc&&copy(doc)),
@@ -288,7 +287,7 @@ function room(code){
       else{n=Math.max(n+1,Date.now());const m={dev,n,up};out.push(m);if(conn?.open)conn.send(m);show()}
       return Promise.resolve()},
     onSnapshot(f){fn=f;setTimeout(show);return()=>{fn=null;setTimeout(()=>me.end(),700)}},
-    end(){if(dead)return;dead=true;clearInterval(timer);removeEventListener('visibilitychange',wake,true);peer?.destroy();if(link===me)link=null}
+    end(){if(dead)return;window.Video?.end();dead=true;clearInterval(timer);removeEventListener('visibilitychange',wake,true);peer?.destroy();if(link===me)link=null}
   };
   function wake(){if(dead||document.hidden||!peer)return;
     if(host){if(peer.disconnected&&!peer.destroyed)peer.reconnect()}else beat()}
@@ -300,7 +299,8 @@ function room(code){
       c.on('open',()=>{heard=Date.now();out.forEach(m=>c.send(m))});
       c.on('close',()=>{if(c===conn){conn=null;lost(true)}});
       c.on('data',m=>{if(c!==conn||!m)return;heard=Date.now();
-        if(m.doc){doc=m.doc;out=out.filter(o=>o.n>(m.ack||0));if(first){first.ok();first=null}lost(false);show()}})});
+        if(m.doc){doc=m.doc;out=out.filter(o=>o.n>(m.ack||0));if(first){first.ok();first=null}if(!first&&fn&&!c.j&&(!doc.p1.id||(doc.p1.id===dev&&doc.p1.left))){c.j=1;me.update({p1:doc.p1.id?{left:false}:fresh(Perfil.nome,dev)})}
+          if(doc.p1.id===dev)window.Video?.link(p,PRE+code,doc.p0.name,doc.p0.id);lost(false);show()}})});
     p.on('error',()=>{if(p===peer)conn=null});
   }
   function beat(){
@@ -311,58 +311,35 @@ function room(code){
   addEventListener('visibilitychange',wake,true);
   return link=me;
 }
-async function connectWeb(make,name,fail){
-  if(make){
-    for(let i=0;;i++){
-      const code=String(1000+Math.floor(Math.random()*9000)),k=room(code);
-      try{await k.host({at:Date.now(),pass:S.pass,turn:1,wins:[0,0],p0:fresh(name,dev),p1:fresh('','')});return [k,0,code]}
-      catch(e){k.end();if(e?.type!=='unavailable-id'||i>4)throw e}
-    }
+// Entra na sala: se estiver vazia fica à espera, se já lá estiver alguém começa o jogo.
+const HR=(location.hash.match(/^#sala([1-6])$/)||[])[1];
+let saiu=0;
+async function enter(code,name,ok){
+  await new Promise(r=>setTimeout(r,Math.max(0,1500-(Date.now()-saiu)))); // dá tempo a libertar a sala de onde se acabou de sair
+  for(const t0=Date.now();ok()&&Date.now()-t0<60000;){
+    const old=load('sala',null),back=old?.code===code&&old.doc?.p0?.id===dev&&Date.now()-old.t<18e5;
+    let k=room(code);
+    try{await k.host(back?old.doc:{at:Date.now(),pass:S.pass,turn:1,wins:[0,0],p0:fresh(name,dev),p1:fresh('','')},back?old.seq:{});if(back)await k.update({p0:{name,left:false}});return [k,0]}
+    catch(e){k.end();if(e?.type!=='unavailable-id')throw e}
+    if(!ok())break;
+    k=room(code);let t;
+    try{await Promise.race([k.join(),new Promise((_,no)=>t=setTimeout(()=>no({type:'slow'}),14000))]);
+      const g=(await k.get()).data(),q=g.p1;if(q.id&&q.id!==dev&&!q.left)throw {type:'full'};if(Perfil.mesmo(g.p0.name,name))throw {type:'nome'};
+      await k.update(!q.id?{p1:fresh(name,dev)}:q.id===dev?{p1:{name,left:false}}:{turn:1,wins:[0,0],p0:{hid:'',pos:0,tries:0,used:[],last:[]},p1:fresh(name,dev)});return [k,1]}
+    catch(e){k.end();if(e?.type!=='slow')throw e}finally{clearTimeout(t)}
   }
-  const code=S.code,old=load('sala',null),mineHost=old?.code===code&&old.doc?.p0?.id===dev;
-  let k=room(code);
-  if(mineHost){
-    // o servidor pode demorar a libertar o código depois de a página fechar
-    for(let i=0;;i++){try{await k.host(old.doc,old.seq);break}catch(e){k.end();if(e?.type!=='unavailable-id'||i>9||S.scr!=='busy')throw e;await new Promise(r=>setTimeout(r,3500));k=room(code)}}
-    await k.update({p0:{name,left:false}});return [k,0,code]}
-  let t;await Promise.race([k.join(),new Promise((_,no)=>t=setTimeout(()=>no({type:'peer-unavailable'}),40000))]).finally(()=>clearTimeout(t));
-  const g=(await k.get()).data();
-  if(g.p1.id&&g.p1.id!==dev){k.end();fail('Esse jogo já tem dois jogadores.');return null}
-  await k.update({p1:g.p1.id?{name,left:false}:fresh(name,dev)});return [k,1,code];
+  throw {type:'peer-unavailable'};
 }
-async function connect(make){
-  S.nn=S.nn??load('nn','');const name=S.nn.trim()||(make?'Jogador 1':'Jogador 2');save('nn',S.nn);
-  if(!make&&!/^\d{4}$/.test(S.code)){S.err='O código tem 4 números.';return}
-  S.err='';S.scr='busy';draw();
-  const fail=t=>{if(S.scr==='busy'){S.scr='net';S.err=t;draw()}};
-  const late=setTimeout(()=>fail('A ligação está a demorar. Veja a Internet e tente outra vez.'),WEB?45000:15000);
-  try{
-    if(WEB){const x=await connectWeb(make,name,fail);if(!x)return;if(S.scr!=='busy'){x[0].end();return}
-      S.code=x[2];save('code',S.code);S.me=x[1];S.mode='net';S.G=null;listen(x[0]);return}
-    const db=await window.claude.use('db');
-    if(!db)return fail(NODB);
-    let seat=0,r,code=S.code;
-    if(make){
-      for(let i=0;i<8;i++){code=String(1000+Math.floor(Math.random()*9000));r=db.doc('jogos/'+code);
-        const d=(await r.get());if(!d.exists||Date.now()-d.data().at>864e5)break}
-      if(S.scr!=='busy')return;
-      await r.set({at:Date.now(),pass:S.pass,turn:1,wins:[0,0],p0:fresh(name,dev),p1:fresh('','')});
-    }else{
-      r=db.doc('jogos/'+code);const d=await r.get();
-      if(!d.exists)return fail('Não encontrei nenhum jogo com esse código.');
-      const g=d.data();
-      if(g.p0.id===dev)seat=0;else if(!g.p1.id||g.p1.id===dev)seat=1;else return fail('Esse jogo já tem dois jogadores.');
-      if(S.scr!=='busy')return;
-      await r.update({['p'+seat]:g['p'+seat].id?{name,left:false}:fresh(name,dev)});
-    }
-    if(S.scr!=='busy')return;
-    S.code=code;save('code',code);S.me=seat;S.mode='net';S.G=null;listen(r);
-  }catch(e){link?.end();fail(e?.type==='peer-unavailable'?'Não encontrei esse jogo. Confirme o código e veja se o outro telemóvel tem o jogo aberto.':e?.code==='invalid_argument'?'Esta conta só pode ver o jogo. Entre com a mesma conta Claude do dono, ou peça-lhe acesso de Editor.':'Não consegui ligar. Veja a Internet e tente outra vez.')}
-  finally{clearTimeout(late)}
+let tent=0;
+async function connect(n){
+  const name=Perfil.limpo(S.nn??Perfil.nome);if(!name){S.err='Escreva primeiro o nome deste telemóvel.';draw();return}Perfil.nome=S.nn=name;const mine=++tent,ok=()=>mine===tent&&S.scr==='busy';
+  S.err='';S.scr='busy';S.code=String(n);draw();
+  try{const [k,seat]=await enter('sala'+n,name,ok);if(!ok()){k.end();return}S.me=seat;S.mode='net';S.G=null;listen(k)}
+  catch(e){if(!ok())return;link?.end();S.scr='net';S.err=e?.type==='nome'?'Nessa sala já há alguém com o nome '+name+'. Escolha outro nome.':e?.type==='full'?'A Sala '+n+' já tem dois jogadores. Escolha outra sala.':e?.type==='peer-unavailable'?'A Sala '+n+' não respondeu. Tente outra vez ou escolha outra sala.':'Não consegui ligar. Veja a Internet e tente outra vez.';draw()}
 }
 function listen(r){
   ref=r;pending=0;later=null;
-  stop=r.onSnapshot(s=>{if(ref===r&&s.exists)take(s.data())},()=>{if(ref===r){S.err='A ligação caiu. Saia e volte a entrar com o código '+S.code+'.';draw()}});
+  stop=r.onSnapshot(s=>{if(ref===r&&s.exists)take(s.data())},()=>{if(ref===r){S.err='A ligação caiu. Saia e volte a entrar na Sala '+S.code+'.';draw()}});
 }
 function begin(){Object.assign(S,{scr:'play',pos:0,tries:0,used:{},rec:false,say:'Qual é o 1º número?',sub:'Escolha de 0 a 9.'});look('');draw()}
 function party(){
@@ -388,9 +365,9 @@ function num(n){
   S.scr='win';draw();anim('jump');party();beep([523,659,784,1046,784,1046]);
 }
 const A={
-  home(){if(S.scr==='busy')link?.end();leave();S.scr='home';S.secret=[];look('')},
+  home(){if(S.scr==='busy')link?.end();leave();saiu=Date.now();save('sala',null);S.scr='home';S.secret=[];look('')},
   net(){S.err='';S.scr='net'},
-  create(){connect(true)}, join(){connect(false)},
+  join(b){connect(+b.dataset.r);return true},
   duo(){S.names=load('names',['Pai','Filha']);S.mode='duo';S.scr='names'},
   solo(){S.mode='solo';S.secret=rnd();begin()},
   start(){S.names=[0,1].map(i=>$('n'+i).value.trim()||'Jogador '+(i+1));save('names',S.names);
@@ -409,16 +386,15 @@ const A={
   next(){S.turn=1-S.turn;S.secret=[];S.scr='set'}
 };
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.dataset.n)num(+b.dataset.n);else if(b.dataset.a){A[b.dataset.a]();draw()}});
+  if(b.dataset.n)num(+b.dataset.n);else if(b.dataset.a){if(!A[b.dataset.a](b))draw()}});
 $('panel').addEventListener('change',e=>{if(e.target.id==='pass'){S.pass=e.target.checked;save('pass',S.pass)}});
 $('panel').addEventListener('input',e=>{if(/^n[01]$/.test(e.target.id))S.names[+e.target.id[1]]=e.target.value;
-  if(e.target.id==='nn')S.nn=e.target.value;if(e.target.id==='code')S.code=e.target.value=e.target.value.replace(/\D/g,'')});
+  if(e.target.id==='nn')S.nn=e.target.value;});
 $('snd').addEventListener('click',()=>{S.snd=!S.snd;draw();beep([600])});
 addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[0-9]$/.test(e.key))num(+e.key)});
 const start=d=>{if(d&&V[d.scr])S={...S,...d};
   if(S.scr==='busy')S.scr='net';
-  if(WEB&&/^#\d{4}$/.test(location.hash)){S.code=location.hash.slice(1);S.scr='net'}draw();
-  if(S.me!==null&&S.G)window.claude?.use?.('db').then(db=>{if(db&&S.me!==null)listen(db.doc('jogos/'+S.code))})};
+  if(HR)S.scr='net';draw();};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
 }
 </script>

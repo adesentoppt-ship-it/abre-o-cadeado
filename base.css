@@ -23,8 +23,7 @@ label{display:block;text-align:left}
 input[type=text]{display:block;width:100%;min-height:48px;border:3px solid var(--ink);border-radius:14px;background:var(--paper);padding:5px 13px}
 .chk{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px}
 .chk input{width:26px;height:26px;accent-color:var(--ac);flex:none}
-.code{font-size:62px;letter-spacing:.12em}
-#code{letter-spacing:.3em;text-align:center;font-size:24px}
+.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rooms button{min-height:58px;font:400 21px/1.1 "Lilita One",Nunito,sans-serif;padding:4px}
 .err{background:var(--paper);border-radius:14px;padding:9px 14px}
 .sc{display:flex;gap:9px;margin-bottom:8px}.sc span{flex:1;display:flex;justify-content:space-between;gap:6px;background:var(--paper);border-radius:12px;padding:5px 9px;border:3px solid transparent;overflow-wrap:anywhere}
 .sc .on{border-color:var(--ink)}.sc b{white-space:nowrap;font:400 21px/1.2 "Lilita One",sans-serif}

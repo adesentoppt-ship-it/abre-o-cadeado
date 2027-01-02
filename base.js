@@ -66,9 +66,6 @@ function Jogo(C){
   }
   const live=a=>!!C.live?.(a);
   // ---- ligação ----
-  let lib=null;
-  const peerLib=()=>window.Peer?Promise.resolve():lib??=new Promise((ok,no)=>{const e=document.createElement('script');
-    e.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.3/dist/peerjs.min.js';e.onload=ok;e.onerror=()=>{lib=null;e.remove();no(Error('lib'))};document.head.append(e)});
   const lost=on=>{if(on)S.err=LOST;else if(S.err===LOST)S.err='';else return;if(S.G&&!S.busy)render()};
   function room(code){
     link?.end();
@@ -77,28 +74,28 @@ function Jogo(C){
     const all=(a,by,skip)=>{if(!live(a))save('sala',{code,G,seq,t:Date.now()});
       conns.forEach(c=>{if(!c.open)return;if(!live(a))c.send({G,ack:c.last||0});else c.send(c===skip?{ack:c.last||0}:{act:a,by,ack:c.last||0})});tell()};
     const me={
-      host(g,sq){host=true;G=g;seq=sq||{};return peerLib().then(()=>new Promise((ok,no)=>{let up=false;peer=new Peer(PRE+code);
+      host(g,sq){host=true;G=g;seq=sq||{};return new Promise((ok,no)=>{let up=false;peer=new Rede(PRE+code);peer.cheia=()=>!!G.p[1].id&&!G.p[1].left;peer.on('perdeu',()=>{if(!dead){me.end();connect(+S.code)}});
         peer.on('open',()=>{up=true;ok()});peer.on('error',e=>{if(!up)no(e)});
         peer.on('disconnected',()=>{if(up&&!dead)setTimeout(wake,1000)});
         peer.on('connection',c=>{
           c.on('open',()=>{conns.add(c);c.send({G,ack:0})});c.on('close',()=>{conns.delete(c);setTimeout(()=>{const q=G.p[1];if(!dead&&c.dev&&q.id===c.dev&&!q.left&&![...conns].some(x=>x.open&&x.dev===c.dev)){apply(G,1,{t:'left'});all({},1)}},9000)});
-          c.on('data',m=>{if(!m||typeof m!=='object')return;if(m.ping){c.send({pong:1});return}
+          c.on('data',m=>{if(!m||typeof m!=='object')return;if(m.ping){if(m.dev)c.dev=String(m.dev);if(c.dev&&G.p[1].id===c.dev)window.Video?.link(peer,c.peer,G.p[1].name,c.dev);c.send({pong:1});return}
             if(!m.a||typeof m.a!=='object')return;const id=String(m.dev),q=G.p[1];
             if(q.id!==id&&((q.id&&!q.left)||m.a.t!=='join')){c.send({full:1});return}
             if(m.a.t==='join'&&Perfil.mesmo(m.a.name,G.p[0].name)){c.send({full:1,nome:1});return}
             c.dev=id;
             if(m.n>(seq[id]||0)){seq[id]=m.n;if(m.a.t==='join')m.a.id=id;apply(G,1,m.a)}
-            c.last=seq[id];if(G.p[1].id===id)window.Video?.link(peer,c.peer,G.p[1].name,id);all(m.a,1,c)})})}))},
-      join(name){return peerLib().then(()=>new Promise((ok,no)=>{first={ok,no};out.push({n:n=Date.now(),dev,a:{t:'join',name}});dial();timer=setInterval(beat,3000)}))},
+            c.last=seq[id];if(G.p[1].id===id)window.Video?.link(peer,c.peer,G.p[1].name,id);all(m.a,1,c)})})})},
+      join(name){return new Promise((ok,no)=>{first={ok,no};out.push({n:n=Date.now(),dev,a:{t:'join',name}});dial();timer=setInterval(beat,3000)})},
       do(a){if(host){apply(G,0,a);all(a,0)}else{const m={n:n=Math.max(n+1,Date.now()),dev,a};out.push(m);if(conn?.open)conn.send(m);if(live(a)){apply(G,1,a);tell()}}},
       on(f){fn=f;setTimeout(tell)},
       end(){if(dead)return;window.Video?.end();fn=null;dead=true;clearInterval(timer);removeEventListener('visibilitychange',wake,true);setTimeout(()=>peer?.destroy(),600);if(link===me)link=null}
     };
     function wake(){if(dead||document.hidden||!peer)return;if(host){if(peer.disconnected&&!peer.destroyed)peer.reconnect()}else beat()}
     function dial(){since=Date.now();try{peer?.destroy()}catch{}
-      const p=peer=new Peer();
+      const p=peer=new Rede();
       p.on('open',()=>{if(dead||p!==peer)return;const c=conn=p.connect(PRE+code,{reliable:true});
-        c.on('open',()=>{heard=Date.now();out.forEach(m=>c.send(m))});
+        c.on('open',()=>{heard=Date.now();c.send({ping:1,dev});out.forEach(m=>c.send(m))});
         c.on('close',()=>{if(c===conn){conn=null;if(!dead)lost(true)}});
         c.on('data',m=>{if(c!==conn||!m||dead)return;heard=Date.now();
           if(m.full){if(first)first.no({type:m.nome?'nome':'full'});return}
@@ -108,8 +105,8 @@ function Jogo(C){
           if(!first&&G.p[1].id===dev)window.Video?.link(p,PRE+code,G.p[0].name,G.p[0].id);lost(false);tell()})});
       p.on('error',()=>{if(p===peer)conn=null})}
     function beat(){if(dead||document.hidden)return;const t=Date.now();
-      if(conn?.open&&t-heard<10000){conn.send({ping:1});return}
-      if(t-since>7000){if(G&&!first)lost(true);dial()}}
+      if(conn?.open&&t-heard<10000){conn.send({ping:1,dev});return}
+      if(t-since>11000){if(G&&!first)lost(true);dial()}}
     addEventListener('visibilitychange',wake,true);
     return link=me;
   }
@@ -123,7 +120,7 @@ function Jogo(C){
       catch(e){k.end();if(e?.type!=='unavailable-id')throw e}
       if(mine!==tok)break;
       k=room(code);let t;
-      try{await Promise.race([k.join(name),new Promise((_,no)=>t=setTimeout(()=>no({type:'slow'}),14000))]);return [k,1]}
+      try{await Promise.race([k.join(name),new Promise((_,no)=>t=setTimeout(()=>no({type:'slow'}),12000))]);return [k,1]}
       catch(e){k.end();if(e?.type!=='slow')throw e}finally{clearTimeout(t)}
     }
     throw {type:'peer-unavailable'};

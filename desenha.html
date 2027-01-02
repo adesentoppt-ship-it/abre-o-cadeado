@@ -6,7 +6,7 @@
 <title>Desenha e adivinha</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#ffaccb">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="base.css?v=3">
+<link rel="stylesheet" href="base.css?v=4">
 <style>
 :root{--bg:#ffaccb;--ac:#5b1259}
 canvas{display:block;width:min(100%,44dvh);aspect-ratio:1;margin:auto;background:#fff;border-radius:14px;touch-action:none}
@@ -16,10 +16,10 @@ canvas{display:block;width:min(100%,44dvh);aspect-ratio:1;margin:auto;background
 </style>
 </head>
 <body>
-<script src="rede.js?v=3"></script>
-<script src="perfil.js?v=3"></script>
-<script src="video.js?v=3"></script>
-<script src="base.js?v=3"></script>
+<script src="rede.js?v=4"></script>
+<script src="perfil.js?v=4"></script>
+<script src="jogo.js?v=4"></script>
+<script src="base.js?v=4"></script>
 <script>
 const WORDS='gato,cão,casa,sol,lua,estrela,árvore,flor,peixe,barco,carro,avião,bicicleta,bola,chapéu,óculos,sapato,relógio,guarda-chuva,gelado,bolo,maçã,banana,cenoura,pizza,ovo,caracol,borboleta,aranha,cobra,elefante,girafa,leão,pato,coelho,tartaruga,baleia,dinossauro,robô,fantasma,princesa,castelo,coroa,chave,cama,cadeira,televisão,telemóvel,livro,lápis,tesoura,escada,comboio,foguetão,helicóptero,montanha,ilha,palmeira,vulcão,arco-íris,nuvem,chuva,boneco de neve,balão,presente,vela,mão,pé,olho,nariz,boca,dente,guitarra,tambor,piano,futebol,baliza,piscina,praia,polvo,abelha,pinguim,macaco,porco,vaca,cavalo,galinha,rã,cogumelo,caneta,mochila,garfo,colher,copo,martelo,sanita,torneira'.split(',');
 const INKS=['#1b1c3a','#d3222f','#2447d6','#1f9d55','#ffb020','#8a4b22'], N=6;

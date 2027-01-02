@@ -48,6 +48,10 @@ window.Rede=(()=>{
 
   // Mesma forma de usar que o Peer do PeerJS: com nome é o dono da sala, sem nome é quem entra
   return class{
+    // canal simples por assunto, usado pelos amigos
+    static escuta(t,f){liga();subs.set(BASE+t,f);links.forEach(l=>l.send(assina(BASE+t)))}
+    static larga(t){if(subs.delete(BASE+t))links.forEach(l=>l.send(larga(BASE+t)))}
+    static fala(t,m){fala(BASE+t,m)}
     constructor(nome){
       this.id=nome||'c-'+rid()+rid();this.h={};this.cs=new Map();this.eu=rid()+rid();this.dono=!!nome;this.aberta=false;this.destroyed=false;this.disconnected=false;this.cheia=()=>false;
       this.t=BASE+this.id;liga();
